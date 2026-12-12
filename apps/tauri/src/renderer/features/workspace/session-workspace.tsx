@@ -129,8 +129,8 @@ export function SessionWorkspace({
   onSplitPane(paneTabId: string, direction: 'row' | 'column'): void
   onActivatePane(paneTabId: string): void
   onSetPaneWeights(panePath: number[], weights: number[]): void
-  activeView: 'file' | 'command' | 'tunnel'
-  onActiveViewChange(view: 'file' | 'command' | 'tunnel'): void
+  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
+  onActiveViewChange(view: 'file' | 'command' | 'tunnel' | 'tools95'): void
   filePaneMode: FilePaneMode
   onSetProfileFilePaneMode(profileId: string, mode: FilePaneMode): Promise<void>
   commandPaneWidth: number

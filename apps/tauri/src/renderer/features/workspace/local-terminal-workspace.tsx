@@ -1,8 +1,9 @@
-import { useId, type ComponentProps } from 'react'
+import { useId, useState, type ComponentProps } from 'react'
 import type { SessionSnapshot, WorkspaceTab } from '@fileterm/core'
 import { TerminalView } from '../../components/terminal-view'
 import { t } from '../../i18n'
 import { CommandCenter } from '../commands/command-center'
+import { Tools95Panel } from '../tools95/tools95-panel'
 import { LocalTerminalFrame } from './local-terminal-frame'
 import { SplitPaneLayout } from './split-pane-layout'
 import './local-terminal-workspace.css'
@@ -52,6 +53,8 @@ export function LocalTerminalWorkspace({
 }) {
   const isSplit = Boolean(splitRootTab?.paneRoot)
   const commandsId = useId()
+  const [localBottomTab, setLocalBottomTab] = useState<'command' | 'tools95'>('command')
+  const [tools95ManagerTrigger, setTools95ManagerTrigger] = useState(0)
   const targetLabel = t.localTerminalCommandTarget.replace('{target}', () => terminalTab.title)
 
   const commandPanel = commandProps ? (
@@ -60,12 +63,35 @@ export function LocalTerminalWorkspace({
         <div className="file-tabs-left">
           <button
             aria-controls={commandsId}
-            aria-expanded={commandsOpen}
-            className={commandsOpen ? 'active' : ''}
+            aria-expanded={commandsOpen && localBottomTab === 'command'}
+            className={commandsOpen && localBottomTab === 'command' ? 'active' : ''}
             type="button"
-            onClick={onToggleCommands}
+            onClick={() => {
+              if (commandsOpen && localBottomTab !== 'command') {
+                setLocalBottomTab('command')
+                return
+              }
+              setLocalBottomTab('command')
+              onToggleCommands()
+            }}
           >
             {t.command}
+          </button>
+          <button
+            aria-controls={commandsId}
+            aria-expanded={commandsOpen && localBottomTab === 'tools95'}
+            className={commandsOpen && localBottomTab === 'tools95' ? 'active' : ''}
+            type="button"
+            onClick={() => {
+              if (commandsOpen && localBottomTab !== 'tools95') {
+                setLocalBottomTab('tools95')
+                return
+              }
+              setLocalBottomTab('tools95')
+              onToggleCommands()
+            }}
+          >
+            95
           </button>
         </div>
         {commandsOpen ? (
@@ -74,28 +100,51 @@ export function LocalTerminalWorkspace({
               {targetLabel}
             </span>
             <div className="file-tab-actions file-tab-actions-command">
-              <button
-                className="flat-button compact command-manager-launch"
-                type="button"
-                onClick={onOpenCommandManager}
-              >
-                {t.commandManager}
-              </button>
+              {localBottomTab === 'tools95' ? (
+                <button
+                  className="flat-button compact command-manager-launch"
+                  type="button"
+                  onClick={() => setTools95ManagerTrigger((prev) => prev + 1)}
+                >
+                  95 管理器
+                </button>
+              ) : (
+                <button
+                  className="flat-button compact command-manager-launch"
+                  type="button"
+                  onClick={onOpenCommandManager}
+                >
+                  {t.commandManager}
+                </button>
+              )}
             </div>
           </>
         ) : null}
       </div>
       <div className="local-terminal-command-content" id={commandsId} hidden={!commandsOpen}>
         {commandsOpen && isActive ? (
-          <>
-            <p className="local-terminal-command-hint">{t.localTerminalCommandHint}</p>
-            <CommandCenter
+          localBottomTab === 'tools95' ? (
+            <Tools95Panel
               key={terminalTab.id}
-              {...commandProps}
               activeTab={terminalTab}
+              isBusy={commandProps.isBusy}
               localConnected={terminalSession.connected}
+              onSendTerminalCommand={commandProps.onSendTerminalCommand}
+              paneWidth={commandProps.paneWidth}
+              onPaneWidthChange={commandProps.onPaneWidthChange}
+              openManagerTrigger={tools95ManagerTrigger}
             />
-          </>
+          ) : (
+            <>
+              <p className="local-terminal-command-hint">{t.localTerminalCommandHint}</p>
+              <CommandCenter
+                key={terminalTab.id}
+                {...commandProps}
+                activeTab={terminalTab}
+                localConnected={terminalSession.connected}
+              />
+            </>
+          )
         ) : null}
       </div>
     </div>

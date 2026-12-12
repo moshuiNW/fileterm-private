@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type {
   FileTermDesktopApi,
+  UiPreferences,
   LocalFileItem,
   OverviewSectionId,
   PaneFocusDirection,
@@ -43,6 +44,7 @@ export type UseWorkspaceIpcSyncOptions = {
   uiZoomPercent: number
   uiFontScalePercent: number
   rememberWindowSize: boolean
+  closeBehavior: UiPreferences['closeBehavior']
   filePanelRememberRatio: boolean
   transferSidebarCollapsedByDefault: boolean
   resourceMonitoringMetrics: ResourceMonitoringMetric[]
@@ -63,6 +65,7 @@ export type UseWorkspaceIpcSyncOptions = {
   onUiZoomPercentChange(value: number): void
   onUiFontScalePercentChange(value: number): void
   onRememberWindowSizeChange(value: boolean): void
+  onCloseBehaviorChange(value: UiPreferences['closeBehavior']): void
   onFilePanelRememberRatioChange(value: boolean): void
   onTransferSidebarCollapsedByDefaultChange(value: boolean): void
   onResourceMonitoringMetricsChange(value: ResourceMonitoringMetric[]): void

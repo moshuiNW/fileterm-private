@@ -33,6 +33,9 @@ import type {
 } from '@fileterm/core'
 import { APP_EVENT, dispatchAppEvent } from '../renderer/lib/app-events'
 
+export const exportTools95Config = (configJson: string) =>
+  invoke<string | null>('app_export_tools95_config', { configJson })
+
 let latestNativeDropPaths: string[] = []
 let latestNativeDropAt = 0
 let dragDropRegistered = false

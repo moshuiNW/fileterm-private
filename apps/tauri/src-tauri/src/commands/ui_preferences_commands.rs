@@ -29,6 +29,7 @@ pub fn app_get_ui_preferences(app: AppHandle) -> Result<UiPreferences, AppError>
             ui_zoom_percent: default_ui_zoom_percent(),
             ui_font_scale_percent: default_ui_font_scale_percent(),
             remember_window_size: default_remember_window_size(),
+            close_behavior: default_close_behavior(),
             workspace_mode: default_workspace_mode(),
             topology_service_probe_interval_seconds: default_topology_service_probe_interval_seconds(),
             compact_tab_bar: default_compact_tab_bar(),
@@ -142,6 +143,11 @@ pub fn app_set_ui_preferences(
     }
     if let Some(remember_window_size) = input.remember_window_size {
         preferences.remember_window_size = remember_window_size;
+    }
+    if let Some(close_behavior) = input.close_behavior {
+        if matches!(close_behavior.as_str(), "ask" | "hide" | "quit") {
+            preferences.close_behavior = close_behavior;
+        }
     }
     if let Some(workspace_mode) = input.workspace_mode {
         preferences.workspace_mode = workspace_mode;
@@ -428,6 +434,7 @@ pub fn app_toggle_terminal_zoom_lock(app: AppHandle) -> Result<UiPreferences, Ap
             ui_zoom_percent: None,
             ui_font_scale_percent: None,
             remember_window_size: None,
+            close_behavior: None,
             workspace_mode: None,
             topology_service_probe_interval_seconds: None,
             compact_tab_bar: None,
@@ -476,6 +483,7 @@ pub fn app_toggle_ui_zoom_lock(app: AppHandle) -> Result<UiPreferences, AppError
             ui_zoom_percent: None,
             ui_font_scale_percent: None,
             remember_window_size: None,
+            close_behavior: None,
             workspace_mode: None,
             topology_service_probe_interval_seconds: None,
             compact_tab_bar: None,
@@ -531,6 +539,7 @@ pub fn app_adjust_ui_zoom(app: AppHandle, operation: &str) -> Result<UiPreferenc
             ui_zoom_percent: Some(next),
             ui_font_scale_percent: None,
             remember_window_size: None,
+            close_behavior: None,
             workspace_mode: None,
             topology_service_probe_interval_seconds: None,
             compact_tab_bar: None,

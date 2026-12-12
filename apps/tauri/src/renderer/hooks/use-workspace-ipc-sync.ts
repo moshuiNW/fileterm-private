@@ -75,6 +75,7 @@ export function useWorkspaceIpcSync({
   uiZoomPercent,
   uiFontScalePercent,
   rememberWindowSize,
+  closeBehavior,
   filePanelRememberRatio,
   transferSidebarCollapsedByDefault,
   resourceMonitoringMetrics,
@@ -95,6 +96,7 @@ export function useWorkspaceIpcSync({
   onUiZoomPercentChange,
   onUiFontScalePercentChange,
   onRememberWindowSizeChange,
+  onCloseBehaviorChange,
   onFilePanelRememberRatioChange,
   onTransferSidebarCollapsedByDefaultChange,
   onResourceMonitoringMetricsChange,
@@ -136,6 +138,7 @@ export function useWorkspaceIpcSync({
   const onUiZoomPercentChangeRef = useLatestRef(onUiZoomPercentChange)
   const onUiFontScalePercentChangeRef = useLatestRef(onUiFontScalePercentChange)
   const onRememberWindowSizeChangeRef = useLatestRef(onRememberWindowSizeChange)
+  const onCloseBehaviorChangeRef = useLatestRef(onCloseBehaviorChange)
   const onFilePanelRememberRatioChangeRef = useLatestRef(onFilePanelRememberRatioChange)
   const onTransferSidebarCollapsedByDefaultChangeRef = useLatestRef(onTransferSidebarCollapsedByDefaultChange)
   const onResourceMonitoringMetricsChangeRef = useLatestRef(onResourceMonitoringMetricsChange)
@@ -279,6 +282,7 @@ export function useWorkspaceIpcSync({
       onUiZoomPercentChangeRef.current(preferences.uiZoomPercent)
       onUiFontScalePercentChangeRef.current(preferences.uiFontScalePercent)
       onRememberWindowSizeChangeRef.current(preferences.rememberWindowSize)
+      onCloseBehaviorChangeRef.current(preferences.closeBehavior)
       onFilePanelRememberRatioChangeRef.current(preferences.filePanelRememberRatio)
       onTransferSidebarCollapsedByDefaultChangeRef.current(preferences.transferSidebarCollapsedByDefault)
       onResourceMonitoringMetricsChangeRef.current(preferences.resourceMonitoringMetrics)
@@ -326,6 +330,7 @@ export function useWorkspaceIpcSync({
         onUiZoomPercentChangeRef.current(preferences.uiZoomPercent)
         onUiFontScalePercentChangeRef.current(preferences.uiFontScalePercent)
         onRememberWindowSizeChangeRef.current(preferences.rememberWindowSize)
+        onCloseBehaviorChangeRef.current(preferences.closeBehavior)
         onFilePanelRememberRatioChangeRef.current(preferences.filePanelRememberRatio)
         onTransferSidebarCollapsedByDefaultChangeRef.current(preferences.transferSidebarCollapsedByDefault)
         onResourceMonitoringMetricsChangeRef.current(preferences.resourceMonitoringMetrics)
@@ -369,6 +374,7 @@ export function useWorkspaceIpcSync({
       uiZoomPercent,
       uiFontScalePercent,
       rememberWindowSize,
+      closeBehavior,
       filePanelRememberRatio,
       transferSidebarCollapsedByDefault,
       resourceMonitoringMetrics,

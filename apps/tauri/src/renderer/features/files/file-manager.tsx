@@ -35,6 +35,7 @@ import { t } from '../../i18n'
 import { WorkspaceLoadingState } from '../common/workspace-loading-state'
 import type { SendScope, SessionSendTarget } from '../common/session-send-targets'
 import { CommandCenter } from '../commands/command-center'
+import { Tools95Panel } from '../tools95/tools95-panel'
 import { SshTunnelPanel } from '../workspace/ssh-tunnel-panel'
 import { FileManagerContextMenuHost } from './file-manager-context-menu-host'
 import { getFileDropTarget, getFileDropTargetAtPoint } from './file-drop-target'
@@ -110,8 +111,8 @@ export function FileManager({
   sendTargets: SessionSendTarget[]
   commandFolders: CommandFolder[]
   commandTemplates: CommandTemplate[]
-  activeView: 'file' | 'command' | 'tunnel'
-  onActiveViewChange(view: 'file' | 'command' | 'tunnel'): void
+  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
+  onActiveViewChange(view: 'file' | 'command' | 'tunnel' | 'tools95'): void
   commandPaneWidth: number
   onCommandPaneWidthChange(width: number): void
   isBusy: boolean
@@ -193,6 +194,7 @@ export function FileManager({
   const [keyboardPane, setKeyboardPane] = useState<'local' | 'remote'>('remote')
   const [leftPaneModeError, setLeftPaneModeError] = useState<string | null>(null)
   const [resetColumnsTrigger, setResetColumnsTrigger] = useState(0)
+  const [tools95ManagerTrigger, setTools95ManagerTrigger] = useState(0)
   const [contextMenu, setContextMenu] = useState<FileContextMenuState | null>(null)
   const splitRef = useRef<HTMLDivElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -229,7 +231,7 @@ export function FileManager({
   const localScrollRef = useRef<HTMLDivElement | null>(null)
   const remoteScrollRef = useRef<HTMLDivElement | null>(null)
 
-  const switchActiveView = (nextView: 'file' | 'command' | 'tunnel') => {
+  const switchActiveView = (nextView: 'file' | 'command' | 'tunnel' | 'tools95') => {
     if (nextView === activeView) {
       return
     }
@@ -752,6 +754,7 @@ export function FileManager({
             onChooseUploadFiles={onChooseUploadFiles}
             onDownloadFiles={onDownloadFiles}
             onOpenCommandManager={onOpenCommandManager}
+            onOpenTools95Manager={() => setTools95ManagerTrigger((prev) => prev + 1)}
             onOpenFileTransfers={onOpenFileTransfers}
             onOpenRemoteItem={onOpenRemoteItem}
             onRefresh={onRefresh}
@@ -782,6 +785,21 @@ export function FileManager({
                 onUpdateCommand={onUpdateCommand}
                 paneWidth={commandPaneWidth}
                 onPaneWidthChange={onCommandPaneWidthChange}
+              />
+              {isViewLoading || isWorkspaceSwitching ? (
+                <WorkspaceLoadingState className="workspace-loading-state--overlay" />
+              ) : null}
+            </div>
+          ) : activeView === 'tools95' && isSshSession ? (
+            <div className="workspace-view-content">
+              <Tools95Panel
+                activeTab={activeTab}
+                isBusy={isBusy}
+                sendTargets={sendTargets}
+                onSendTerminalCommand={onSendTerminalCommand}
+                paneWidth={commandPaneWidth}
+                onPaneWidthChange={onCommandPaneWidthChange}
+                openManagerTrigger={tools95ManagerTrigger}
               />
               {isViewLoading || isWorkspaceSwitching ? (
                 <WorkspaceLoadingState className="workspace-loading-state--overlay" />

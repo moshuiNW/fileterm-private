@@ -17,7 +17,7 @@ export type FileManagerStateSyncOptions = {
   activeSession: Pick<SessionSnapshot, 'remoteFiles' | 'remotePath'>
   canUseRemoteFiles: boolean
   activeTabId: string | null
-  activeView: 'file' | 'command' | 'tunnel'
+  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
   canManageTunnels: boolean
   isViewLoading: boolean
   setIsViewLoading: Dispatch<SetStateAction<boolean>>
@@ -28,7 +28,7 @@ export type FileManagerStateSyncOptions = {
   setRemoteAnchorPath: Dispatch<SetStateAction<string | null>>
   setContextMenu: Dispatch<SetStateAction<FileContextMenuState | null>>
   setRemoteSort: Dispatch<SetStateAction<RemoteFileSortState>>
-  onActiveViewChange(view: 'file' | 'command' | 'tunnel'): void
+  onActiveViewChange(view: 'file' | 'command' | 'tunnel' | 'tools95'): void
 }
 
 export function useFileManagerStateSync({

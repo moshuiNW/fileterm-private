@@ -135,6 +135,9 @@ export function useAppShellState({
     () => initialUiPreferences?.uiFontScalePercent ?? DEFAULT_UI_FONT_SCALE_PERCENT
   )
   const [rememberWindowSize, setRememberWindowSize] = useState(() => initialUiPreferences?.rememberWindowSize ?? false)
+  const [closeBehavior, setCloseBehavior] = useState<NonNullable<UiPreferences['closeBehavior']>>(
+    () => initialUiPreferences?.closeBehavior ?? 'ask'
+  )
   const [workspaceMode] = useWorkspaceMode(desktopApi, initialUiPreferences?.workspaceMode)
   const [compactTabBar] = useCompactTabBar(desktopApi, initialUiPreferences?.compactTabBar)
   const [pillButtons] = usePillButtons(desktopApi, initialUiPreferences?.pillButtons)
@@ -212,7 +215,7 @@ export function useAppShellState({
   const [filePanelRatioPersistenceReady, setFilePanelRatioPersistenceReady] = useState(false)
   const [commandPaneWidths, setCommandPaneWidths] = useState<Record<string, number>>({})
   const [workspaceFocusModes, setWorkspaceFocusModes] = useState<Record<string, boolean>>({})
-  const [workspaceViews, setWorkspaceViews] = useState<Record<string, 'file' | 'command' | 'tunnel'>>({})
+  const [workspaceViews, setWorkspaceViews] = useState<Record<string, 'file' | 'command' | 'tunnel' | 'tools95'>>({})
   const [isResizingSidebar, setIsResizingSidebar] = useState(false)
   const [isResizingAiCopilot, setIsResizingAiCopilot] = useState(false)
   const [isAiCopilotOpen, setIsAiCopilotOpen] = useState(false)
@@ -374,6 +377,7 @@ export function useAppShellState({
     uiZoomPercent,
     uiFontScalePercent,
     rememberWindowSize,
+    closeBehavior,
     filePanelRememberRatio,
     transferSidebarCollapsedByDefault,
     resourceMonitoringMetrics,
@@ -399,6 +403,7 @@ export function useAppShellState({
     onUiZoomPercentChange: setUiZoomPercent,
     onUiFontScalePercentChange: setUiFontScalePercent,
     onRememberWindowSizeChange: setRememberWindowSize,
+    onCloseBehaviorChange: setCloseBehavior,
     onFilePanelRememberRatioChange: setFilePanelRememberRatio,
     onTransferSidebarCollapsedByDefaultChange: setTransferSidebarCollapsedByDefault,
     onResourceMonitoringMetricsChange: setResourceMonitoringMetrics,
@@ -545,6 +550,8 @@ export function useAppShellState({
     setUiFontScalePercent,
     rememberWindowSize,
     setRememberWindowSize,
+    closeBehavior,
+    setCloseBehavior,
     workspaceMode,
     settingsUiPreferences,
     compactTabBar,

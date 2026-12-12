@@ -354,6 +354,14 @@ pub async fn app_export_connections(app: AppHandle, format: String) -> Result<bo
 }
 
 #[tauri::command]
+pub async fn app_export_tools95_config(
+    app: AppHandle,
+    config_json: String,
+) -> Result<Option<String>, AppError> {
+    shared::app_export_tools95_config(crate::runtime_app(&app), config_json).await
+}
+
+#[tauri::command]
 pub async fn app_export_connections_as_files(
     app: AppHandle,
     format: String,

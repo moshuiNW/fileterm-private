@@ -18,6 +18,7 @@ export type WindowCloseConfirmState = {
 
 type UseWorkspaceModalsOptions = {
   desktopApi?: FileTermDesktopApi
+  closeBehavior: 'ask' | 'hide' | 'quit'
   folders: ConnectionFolder[]
   formWindowMode: ConnectionFormMode
   formWindowProfileId: string | null
@@ -57,6 +58,7 @@ function createDefaultForm(connectionDefaults: SshConnectionDefaults): CreatePro
 
 export function useWorkspaceModals({
   desktopApi,
+  closeBehavior,
   folders,
   formWindowMode,
   formWindowProfileId,
@@ -202,6 +204,11 @@ export function useWorkspaceModals({
   }
 
   const requestWindowCloseConfirmation = (isQuit: boolean, hasActiveConnections: boolean) => {
+    if (!isQuit && closeBehavior !== 'ask') {
+      void desktopApi?.confirmCloseWindow(closeBehavior)
+      return
+    }
+
     if (desktopApi?.platform === 'darwin' && !isQuit && !hasActiveConnections) {
       void desktopApi.confirmCloseWindow('hide')
       return

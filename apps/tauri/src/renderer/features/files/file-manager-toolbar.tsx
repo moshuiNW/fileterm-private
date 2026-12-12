@@ -20,6 +20,7 @@ export function FileManagerToolbar({
   onChooseUploadFiles,
   onDownloadFiles,
   onOpenCommandManager,
+  onOpenTools95Manager,
   onOpenFileTransfers,
   onOpenRemoteItem,
   onRefresh,
@@ -34,7 +35,7 @@ export function FileManagerToolbar({
   onLeftPaneModeChange(mode: FilePaneMode): void
   activeSession: SessionSnapshot
   activeTab: WorkspaceTab | null
-  activeView: 'file' | 'command' | 'tunnel'
+  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
   canManageTunnels: boolean
   canUseRemoteFiles: boolean
   clipboardStatusText: string | null
@@ -42,6 +43,7 @@ export function FileManagerToolbar({
   onChooseUploadFiles(): void
   onDownloadFiles(items: RemoteFileItem[], targetDirectory?: string | null): void
   onOpenCommandManager(): void
+  onOpenTools95Manager(): void
   onOpenFileTransfers(): void
   onOpenRemoteItem(item: RemoteFileItem): void
   onRefresh(): void
@@ -49,7 +51,7 @@ export function FileManagerToolbar({
   remoteFileAccessMode: 'user' | 'root'
   selectedRemoteItems: RemoteFileItem[]
   setResetColumnsTrigger: Dispatch<SetStateAction<number>>
-  switchActiveView(nextView: 'file' | 'command' | 'tunnel'): void
+  switchActiveView(nextView: 'file' | 'command' | 'tunnel' | 'tools95'): void
 }) {
   const selectedItem = selectedRemoteItems.length === 1 ? selectedRemoteItems[0] : undefined
   const previewItem = selectedItem?.type === 'file' ? selectedItem : undefined
@@ -85,6 +87,15 @@ export function FileManagerToolbar({
             {t.tunnel}
           </button>
         ) : null}
+        {isSshSession ? (
+          <button
+            className={activeView === 'tools95' ? 'active' : ''}
+            type="button"
+            onClick={() => switchActiveView('tools95')}
+          >
+            95
+          </button>
+        ) : null}
       </div>
       <span
         className={`file-current-path ${activeView !== 'file' ? 'file-pane-view-label' : clipboardStatusText ? 'is-status-hint' : ''}`}
@@ -93,7 +104,9 @@ export function FileManagerToolbar({
           ? clipboardStatusText || activeSession.remotePath
           : activeView === 'command'
             ? t.commandPreview
-            : t.runtimeTunnelTab}
+            : activeView === 'tools95'
+              ? '95Tools 命令扩展'
+              : t.runtimeTunnelTab}
       </span>
       {activeView === 'file' ? (
         <div className="file-tab-actions">
@@ -185,6 +198,12 @@ export function FileManagerToolbar({
         <div className="file-tab-actions file-tab-actions-command">
           <button className="flat-button compact command-manager-launch" type="button" onClick={onOpenCommandManager}>
             {t.commandManager}
+          </button>
+        </div>
+      ) : activeView === 'tools95' ? (
+        <div className="file-tab-actions file-tab-actions-command">
+          <button className="flat-button compact command-manager-launch" type="button" onClick={onOpenTools95Manager}>
+            95 管理器
           </button>
         </div>
       ) : null}

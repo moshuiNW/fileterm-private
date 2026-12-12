@@ -186,6 +186,42 @@ pub async fn app_export_connections(app: AppHandle, format: String) -> Result<bo
     }
 }
 
+pub async fn app_export_tools95_config(
+    app: AppHandle,
+    config_json: String,
+) -> Result<Option<String>, AppError> {
+    if app.is_web() {
+        return Err(AppError::Command(
+            "网页模式请通过浏览器下载 95 扩展配置".to_string(),
+        ));
+    }
+    let _: Value = serde_json::from_str(&config_json)
+        .map_err(|error| AppError::Command(format!("95 扩展配置 JSON 无效: {error}")))?;
+    #[cfg(feature = "desktop")]
+    {
+        let Some(target) = rfd::AsyncFileDialog::new()
+            .set_title("导出 95 扩展配置")
+            .set_file_name("fileterm-95tools-config.json")
+            .add_filter("JSON 配置", &["json"])
+            .save_file()
+            .await
+        else {
+            return Ok(None);
+        };
+        tokio::fs::write(target.path(), config_json.as_bytes())
+            .await
+            .map_err(|error| AppError::Storage(format!("无法写入 95 配置文件: {error}")))?;
+        Ok(Some(target.path().to_string_lossy().into_owned()))
+    }
+    #[cfg(not(feature = "desktop"))]
+    {
+        let _ = config_json;
+        Err(AppError::Command(
+            "当前构建不支持本地导出保存对话框".to_string(),
+        ))
+    }
+}
+
 pub async fn app_export_connections_as_files(
     app: AppHandle,
     format: String,

@@ -63,6 +63,8 @@ export function useSettingsPreferencesController({ state }: { state: SettingsMod
     setFilePanelPreferenceError,
     rememberWindowSize,
     setRememberWindowSize,
+    closeBehavior,
+    setCloseBehavior,
     isSavingWindowSizePreference,
     setIsSavingWindowSizePreference,
     windowSizePreferenceError,
@@ -370,6 +372,24 @@ export function useSettingsPreferencesController({ state }: { state: SettingsMod
       .finally(() => setIsSavingTransferSidebarPreference(false))
   }
 
+  const setCloseBehaviorPreference = (nextValue: UiPreferences['closeBehavior']) => {
+    if (!desktopApi || isSavingWindowSizePreference || nextValue === closeBehavior) {
+      return
+    }
+    const previousValue = closeBehavior
+    setCloseBehavior(nextValue)
+    setWindowSizePreferenceError(null)
+    setIsSavingWindowSizePreference(true)
+    void desktopApi
+      .setUiPreferences({ closeBehavior: nextValue })
+      .then((preferences) => setCloseBehavior(preferences.closeBehavior))
+      .catch(() => {
+        setCloseBehavior(previousValue)
+        setWindowSizePreferenceError(t.closeBehaviorPreferenceSaveFailed)
+      })
+      .finally(() => setIsSavingWindowSizePreference(false))
+  }
+
   const setRememberWindowSizePreference = (nextValue: boolean) => {
     if (!desktopApi || isSavingWindowSizePreference || nextValue === rememberWindowSize) {
       return
@@ -542,9 +562,11 @@ export function useSettingsPreferencesController({ state }: { state: SettingsMod
     filePanelPreferenceError,
     setFilePanelRememberRatioPreference,
     rememberWindowSize,
+    closeBehavior,
     isSavingWindowSizePreference,
     windowSizePreferenceError,
     setRememberWindowSizePreference,
+    setCloseBehaviorPreference,
     showMacosMenuBarIcon,
     isSavingMacosMenuBarIcon,
     macosMenuBarIconPreferenceError,

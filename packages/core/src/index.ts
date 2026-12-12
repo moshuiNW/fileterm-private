@@ -2536,6 +2536,7 @@ export interface UiPreferences {
   uiZoomPercent: number
   uiFontScalePercent: number
   rememberWindowSize: boolean
+  closeBehavior: 'ask' | 'hide' | 'quit'
   workspaceMode: WorkspaceMode
   topologyServiceProbeIntervalSeconds: TopologyServiceProbeIntervalSeconds
   compactTabBar: boolean
@@ -2576,6 +2577,7 @@ export interface UiPreferencesInput {
   uiZoomPercent?: number
   uiFontScalePercent?: number
   rememberWindowSize?: boolean
+  closeBehavior?: UiPreferences['closeBehavior']
   workspaceMode?: WorkspaceMode
   topologyServiceProbeIntervalSeconds?: TopologyServiceProbeIntervalSeconds
   compactTabBar?: boolean

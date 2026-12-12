@@ -78,6 +78,9 @@ export function useSettingsModalState(initialTab: SettingsTab, uiPreferences?: U
   const [isSavingFilePanelPreference, setIsSavingFilePanelPreference] = useState(false)
   const [filePanelPreferenceError, setFilePanelPreferenceError] = useState<string | null>(null)
   const [rememberWindowSize, setRememberWindowSize] = useState(() => uiPreferences?.rememberWindowSize ?? false)
+  const [closeBehavior, setCloseBehavior] = useState<NonNullable<UiPreferences['closeBehavior']>>(
+    () => uiPreferences?.closeBehavior ?? 'ask'
+  )
   const [isSavingWindowSizePreference, setIsSavingWindowSizePreference] = useState(false)
   const [windowSizePreferenceError, setWindowSizePreferenceError] = useState<string | null>(null)
   const [showMacosMenuBarIcon, setShowMacosMenuBarIcon] = useState(() => uiPreferences?.showMacosMenuBarIcon ?? true)
@@ -250,6 +253,8 @@ export function useSettingsModalState(initialTab: SettingsTab, uiPreferences?: U
     setFilePanelPreferenceError,
     rememberWindowSize,
     setRememberWindowSize,
+    closeBehavior,
+    setCloseBehavior,
     isSavingWindowSizePreference,
     setIsSavingWindowSizePreference,
     windowSizePreferenceError,

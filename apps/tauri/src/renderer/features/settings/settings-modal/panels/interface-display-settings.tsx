@@ -37,9 +37,11 @@ type InterfaceDisplaySettingsContext = {
   filePanelPreferenceError: string | null
   setFilePanelRememberRatioPreference(nextValue: boolean): void
   rememberWindowSize: boolean
+  closeBehavior: 'ask' | 'hide' | 'quit'
   isSavingWindowSizePreference: boolean
   windowSizePreferenceError: string | null
   setRememberWindowSizePreference(nextValue: boolean): void
+  setCloseBehaviorPreference(nextValue: 'ask' | 'hide' | 'quit'): void
   showMacosMenuBarIcon: boolean
   isSavingMacosMenuBarIcon: boolean
   macosMenuBarIconPreferenceError: string | null
@@ -84,9 +86,11 @@ export function InterfaceDisplaySettingsSections() {
     filePanelPreferenceError,
     setFilePanelRememberRatioPreference,
     rememberWindowSize,
+    closeBehavior,
     isSavingWindowSizePreference,
     windowSizePreferenceError,
     setRememberWindowSizePreference,
+    setCloseBehaviorPreference,
     showMacosMenuBarIcon,
     isSavingMacosMenuBarIcon,
     macosMenuBarIconPreferenceError,
@@ -363,6 +367,24 @@ export function InterfaceDisplaySettingsSections() {
           tone="error"
         />
         <div className="overview-preference-list">
+          <div className="overview-preference-row overview-preference-row--static">
+            <span className="overview-preference-copy">
+              <strong>{t.closeBehavior}</strong>
+              <p>{t.closeBehaviorHint}</p>
+            </span>
+            <DropdownSelect
+              ariaLabel={t.closeBehavior}
+              disabled={!desktopApi || isSavingWindowSizePreference}
+              onChange={(value) => setCloseBehaviorPreference(value as 'ask' | 'hide' | 'quit')}
+              options={[
+                { value: 'ask', label: t.closeBehaviorAsk },
+                { value: 'hide', label: t.closeConfirmHide },
+                { value: 'quit', label: t.closeConfirmQuit }
+              ]}
+              size="panel"
+              value={closeBehavior}
+            />
+          </div>
           <div
             aria-busy={isSavingWindowSizePreference}
             className="overview-preference-row overview-preference-row--static"

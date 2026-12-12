@@ -20,6 +20,7 @@ export type SyncedUiPreferences = Pick<
   | 'uiZoomPercent'
   | 'uiFontScalePercent'
   | 'rememberWindowSize'
+  | 'closeBehavior'
   | 'filePanelRememberRatio'
   | 'transferSidebarCollapsedByDefault'
   | 'resourceMonitoringMetrics'
@@ -42,6 +43,7 @@ export function sameSyncedUiPreferences(left: SyncedUiPreferences, right: Synced
     left.uiZoomPercent === right.uiZoomPercent &&
     left.uiFontScalePercent === right.uiFontScalePercent &&
     left.rememberWindowSize === right.rememberWindowSize &&
+    left.closeBehavior === right.closeBehavior &&
     left.filePanelRememberRatio === right.filePanelRememberRatio &&
     left.transferSidebarCollapsedByDefault === right.transferSidebarCollapsedByDefault &&
     JSON.stringify(left.resourceMonitoringMetrics) === JSON.stringify(right.resourceMonitoringMetrics) &&
@@ -76,6 +78,7 @@ export function syncedUiPreferencesFrom(preferences: UiPreferences): SyncedUiPre
     uiZoomPercent: preferences.uiZoomPercent,
     uiFontScalePercent: preferences.uiFontScalePercent,
     rememberWindowSize: preferences.rememberWindowSize,
+    closeBehavior: preferences.closeBehavior,
     filePanelRememberRatio: preferences.filePanelRememberRatio,
     transferSidebarCollapsedByDefault: preferences.transferSidebarCollapsedByDefault,
     resourceMonitoringMetrics: [...preferences.resourceMonitoringMetrics],

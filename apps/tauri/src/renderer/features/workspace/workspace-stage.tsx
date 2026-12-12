@@ -193,8 +193,8 @@ function WorkspaceStageContent({
   terminalActiveTab: WorkspaceTab | null
   terminalActiveSession: SessionSnapshot | null
   splitRootTab?: WorkspaceTab
-  activeView: 'file' | 'command' | 'tunnel'
-  onActiveViewChange(view: 'file' | 'command' | 'tunnel'): void
+  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
+  onActiveViewChange(view: 'file' | 'command' | 'tunnel' | 'tools95'): void
   onSetProfileFilePaneMode(profileId: string, mode: FilePaneMode): Promise<void>
   commandPaneWidth: number
   onCommandPaneWidthChange(width: number): void
@@ -605,7 +605,7 @@ type KeepAliveWorkspaceStageProps = WorkspaceStageProps & {
   filePanelSnapTargets: Record<string, FilePanelSnapTarget | null>
   commandPaneWidths: Record<string, number>
   workspaceFocusModes: Record<string, boolean>
-  workspaceViews: Record<string, 'file' | 'command' | 'tunnel'>
+  workspaceViews: Record<string, 'file' | 'command' | 'tunnel' | 'tools95'>
 }
 
 /**

@@ -277,7 +277,6 @@ pub fn run() {
                             );
                         }
                         TrayMenuAction::ShowMain => show_main_window(app),
-                        TrayMenuAction::RequestQuit => request_main_window_close(app, true),
                         TrayMenuAction::QuitDirectly => {
                             let app = app.clone();
                             tauri::async_runtime::spawn(async move {
@@ -628,6 +627,7 @@ pub fn run() {
             crate::commands::tauri_ipc::app_preview_connection_import,
             crate::commands::tauri_ipc::app_commit_connection_json_import,
             crate::commands::tauri_ipc::app_export_connections,
+            crate::commands::tauri_ipc::app_export_tools95_config,
             crate::commands::tauri_ipc::app_export_connections_as_files,
             crate::commands::tauri_ipc::app_get_webdav_sync_config,
             crate::commands::tauri_ipc::app_set_webdav_sync_config,

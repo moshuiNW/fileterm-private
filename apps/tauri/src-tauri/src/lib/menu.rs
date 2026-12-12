@@ -35,7 +35,6 @@ enum TrayMenuAction {
     ShowMain,
     OpenConnectionManager,
     OpenCommandManager,
-    RequestQuit,
     QuitDirectly,
 }
 
@@ -44,7 +43,7 @@ fn tray_menu_action(id: &str) -> Option<TrayMenuAction> {
         "tray-show-main" => Some(TrayMenuAction::ShowMain),
         "tray-connection-manager" => Some(TrayMenuAction::OpenConnectionManager),
         "tray-command-manager" => Some(TrayMenuAction::OpenCommandManager),
-        "tray-quit" => Some(TrayMenuAction::RequestQuit),
+        "tray-quit" => Some(TrayMenuAction::QuitDirectly),
         "tray-quit-directly" => Some(TrayMenuAction::QuitDirectly),
         _ => None,
     }

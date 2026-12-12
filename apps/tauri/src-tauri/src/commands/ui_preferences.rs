@@ -69,6 +69,8 @@ pub struct UiPreferences {
     pub ui_font_scale_percent: i32,
     #[serde(default = "default_remember_window_size")]
     pub remember_window_size: bool,
+    #[serde(default = "default_close_behavior")]
+    pub close_behavior: String,
     #[serde(default = "default_workspace_mode", alias = "tabBarLayout")]
     pub workspace_mode: String,
     #[serde(default = "default_topology_service_probe_interval_seconds")]
@@ -133,6 +135,7 @@ pub struct UiPreferencesInput {
     pub ui_zoom_percent: Option<i32>,
     pub ui_font_scale_percent: Option<i32>,
     pub remember_window_size: Option<bool>,
+    pub close_behavior: Option<String>,
     #[serde(alias = "tabBarLayout")]
     pub workspace_mode: Option<String>,
     pub topology_service_probe_interval_seconds: Option<i32>,
@@ -278,6 +281,10 @@ fn default_transfer_sidebar_collapsed_by_default() -> bool {
 
 fn default_remember_window_size() -> bool {
     false
+}
+
+fn default_close_behavior() -> String {
+    "ask".to_string()
 }
 
 fn default_workspace_mode() -> String {

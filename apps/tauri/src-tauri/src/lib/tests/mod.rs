@@ -162,7 +162,7 @@ mod tests {
         );
         assert_eq!(
             tray_menu_action("tray-quit"),
-            Some(TrayMenuAction::RequestQuit)
+            Some(TrayMenuAction::QuitDirectly)
         );
         assert_eq!(
             tray_menu_action("tray-quit-directly"),

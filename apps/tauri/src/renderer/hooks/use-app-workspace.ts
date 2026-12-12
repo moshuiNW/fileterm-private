@@ -59,6 +59,7 @@ export type AppWorkspaceOptions = {
   autoCloseFailedHiddenTabs?: boolean
   /** Server-management mode groups tabs by host, so closing stays inside the active host group. */
   serverManagementMode?: boolean
+  closeBehavior: 'ask' | 'hide' | 'quit'
   locale: AppLocale
   connectionDefaults: SshConnectionDefaults
   filePanelRememberRatio: boolean
@@ -74,8 +75,8 @@ export type AppWorkspaceOptions = {
   setCommandPaneWidths: Dispatch<SetStateAction<Record<string, number>>>
   workspaceFocusModes: Record<string, boolean>
   setWorkspaceFocusModes: Dispatch<SetStateAction<Record<string, boolean>>>
-  workspaceViews: Record<string, 'file' | 'command' | 'tunnel'>
-  setWorkspaceViews: Dispatch<SetStateAction<Record<string, 'file' | 'command' | 'tunnel'>>>
+  workspaceViews: Record<string, 'file' | 'command' | 'tunnel' | 'tools95'>
+  setWorkspaceViews: Dispatch<SetStateAction<Record<string, 'file' | 'command' | 'tunnel' | 'tools95'>>>
   resourceMonitoringMetrics: ResourceMonitoringMetric[]
   resourceMonitoringMetricOrder: ResourceMonitoringMetric[]
   isAiCopilotOpen: boolean
@@ -116,6 +117,7 @@ export function useAppWorkspace({
   hasLoadedInitialSnapshot,
   autoCloseFailedHiddenTabs = false,
   serverManagementMode = false,
+  closeBehavior,
   locale,
   connectionDefaults,
   filePanelRememberRatio,
@@ -418,6 +420,7 @@ export function useAppWorkspace({
     setFormError
   } = useWorkspaceModals({
     desktopApi,
+    closeBehavior,
     folders: workspace.folders || [],
     formWindowMode,
     formWindowProfileId,
