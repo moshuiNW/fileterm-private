@@ -22,6 +22,7 @@ type TerminalContextMenuProps = {
   runPasteSelection(selectedText: string): void
   runFind(): void
   runSaveSessionLog(): Promise<void>
+  runRedraw(): void
   runClear(): void
   runSplitPane(direction: SplitPaneDirection): void
   runClosePane(): void
@@ -40,6 +41,7 @@ export function TerminalContextMenu({
   runPasteSelection,
   runFind,
   runSaveSessionLog,
+  runRedraw,
   runClear,
   runSplitPane,
   runClosePane
@@ -82,6 +84,8 @@ export function TerminalContextMenu({
     { label: t.find, shortcut: shortcuts.find, action: runFind },
     { separator: true },
     { label: t.saveSessionLog, action: () => void runSaveSessionLog() },
+    { label: t.redrawTerminal, action: runRedraw },
+    { separator: true },
     { label: t.clearScreen, action: runClear }
   ]
 

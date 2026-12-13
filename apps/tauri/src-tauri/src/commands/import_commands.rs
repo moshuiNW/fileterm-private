@@ -195,13 +195,21 @@ pub async fn app_export_tools95_config(
             "网页模式请通过浏览器下载 95 扩展配置".to_string(),
         ));
     }
-    let _: Value = serde_json::from_str(&config_json)
+    let parsed: Value = serde_json::from_str(&config_json)
         .map_err(|error| AppError::Command(format!("95 扩展配置 JSON 无效: {error}")))?;
     #[cfg(feature = "desktop")]
     {
         let Some(target) = rfd::AsyncFileDialog::new()
-            .set_title("导出 95 扩展配置")
-            .set_file_name("fileterm-95tools-config.json")
+            .set_title(if parsed.get("schema").and_then(Value::as_str) == Some("fileterm-95-notes/v1") {
+                "导出 95 步骤笔记"
+            } else {
+                "导出 95 完整配置"
+            })
+            .set_file_name(if parsed.get("schema").and_then(Value::as_str) == Some("fileterm-95-notes/v1") {
+                "fileterm-95-notes.json"
+            } else {
+                "fileterm-95tools-config.json"
+            })
             .add_filter("JSON 配置", &["json"])
             .save_file()
             .await
@@ -215,7 +223,7 @@ pub async fn app_export_tools95_config(
     }
     #[cfg(not(feature = "desktop"))]
     {
-        let _ = config_json;
+        let _ = (config_json, parsed);
         Err(AppError::Command(
             "当前构建不支持本地导出保存对话框".to_string(),
         ))

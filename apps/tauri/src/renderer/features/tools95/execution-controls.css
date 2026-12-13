@@ -1,0 +1,96 @@
+.n95-execution {
+  margin: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 8px 0;
+}
+.n95-execution fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.n95-parameters,
+.n95-settings {
+  display: grid;
+  gap: 10px;
+}
+.n95-settings {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.n95-param {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.n95-param input,
+.n95-command {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text-primary);
+  background: var(--surface-input);
+  padding: 6px 8px;
+  font: inherit;
+  outline: none;
+}
+.n95-param input:focus,
+.n95-command:focus {
+  box-shadow: var(--input-focus-shadow);
+}
+.n95-command {
+  font-family: monospace;
+  white-space: pre-wrap;
+  min-height: 68px;
+  resize: vertical;
+}
+.n95-execution-row,
+.n95-execution-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 7px 0;
+}
+.n95-execution-row > strong {
+  margin-right: auto;
+}
+.n95-execution-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}
+.n95-muted,
+.n95-param small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.n95-path {
+  font-family: monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+.n95-attachment {
+  margin: 10px 0;
+}
+.n95-attachment summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.n95-run-status {
+  color: var(--status-success);
+}
+.n95-execution .command-target-select {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.n95-execution .custom-select-wrapper {
+  min-width: 0;
+}
+.n95-execution .custom-select-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

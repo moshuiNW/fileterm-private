@@ -3,11 +3,13 @@ import { clearTerminalGlobalState, createTerminalLifecycleRuntime } from './term
 import { registerTerminalInputHandlers } from './terminal-lifecycle-input'
 import { registerTerminalInteractionHandlers } from './terminal-lifecycle-interactions'
 import { registerTerminalOutputHandlers } from './terminal-lifecycle-output'
-import type { TerminalLifecycleOptions } from './terminal-lifecycle-types'
+import { registerTerminalCommandSender } from './terminal-command-sender-registry'
+import type { TerminalLifecycleOptions, TerminalLifecycleRuntime } from './terminal-lifecycle-types'
 
 export function useTerminalLifecycle(options: TerminalLifecycleOptions) {
-  const { isMac, isWindowsPty, isActive, terminalRef } = options
+  const { isMac, isWindowsPty, isActive, tabId, terminalRef } = options
   const optionsRef = useRef(options)
+  const runtimeRef = useRef<TerminalLifecycleRuntime | null>(null)
   optionsRef.current = options
 
   useEffect(() => {
@@ -15,6 +17,7 @@ export function useTerminalLifecycle(options: TerminalLifecycleOptions) {
     if (!runtime) {
       return
     }
+    runtimeRef.current = runtime
 
     const outputHandlers = registerTerminalOutputHandlers(runtime)
     const inputHandlers = registerTerminalInputHandlers(runtime)
@@ -65,8 +68,15 @@ export function useTerminalLifecycle(options: TerminalLifecycleOptions) {
       runtime.lastObservedHostRectRef.current = null
       runtime.isHorizontalResizeActiveRef.current = false
       runtime.disposeCore()
+      if (runtimeRef.current === runtime) runtimeRef.current = null
     }
   }, [isMac, isWindowsPty])
+
+  useEffect(() => {
+    const runtime = runtimeRef.current
+    if (!runtime) return
+    return registerTerminalCommandSender(tabId, runtime.sendTerminalCommand)
+  }, [tabId, isMac, isWindowsPty])
 
   // A kept-alive terminal must not retain focus after its workspace is hidden.
   // Otherwise the hidden xterm textarea can continue to receive keyboard input

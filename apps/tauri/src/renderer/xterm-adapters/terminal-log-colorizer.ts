@@ -59,6 +59,8 @@ const CELL_FOREGROUND = 1
 const STYLE_MASK = 0xfc000000
 const FOREGROUND_INVERSE = 0x04000000
 const COLOR_MODE_RGB = 0x03000000
+const COLOR_MODE_MASK = 0x03000000
+const CELL_BACKGROUND = 2
 const MAX_RECOLOR_LINES_PER_WRITE = 384
 const MAX_CACHED_COLOR_LINES = 256
 
@@ -131,12 +133,10 @@ function parseRgb(value: string): number | null {
 }
 
 function withRgbForeground(original: number, rgb: number): number {
-  // xterm renders inverse cells by swapping foreground and background. The
-  // shell line editor uses that mode for parts of the echoed command, so
-  // preserving it would turn this foreground-only semantic color into a
-  // filled block. Keep the other foreground styles, but make recoloring
-  // explicitly foreground-only.
-  return (original & STYLE_MASK & ~FOREGROUND_INVERSE) | COLOR_MODE_RGB | (rgb & 0xffffff)
+  // Preserve xterm style bits, including inverse video. Inverse cells are
+  // skipped by colorPhysicalRange because changing their foreground alone
+  // changes the visible background after xterm swaps the colors.
+  return (original & STYLE_MASK) | COLOR_MODE_RGB | (rgb & 0xffffff)
 }
 
 function getInternalLine(line: IBufferLine | undefined): InternalBufferLine | null {
@@ -431,6 +431,15 @@ export class TerminalLogColorizer implements IDisposable {
       }
       const content = line._data[dataIndex + CELL_CONTENT]
       const foreground = line._data[dataIndex + CELL_FOREGROUND]
+      const background = line._data[dataIndex + CELL_BACKGROUND]
+      // Shell highlighting and semantic colors often deliberately pair a light
+      // foreground with a colored background. Changing only the foreground can
+      // make the complete argument match that background, including non-inverse
+      // selection/highlight cells used by Kali's line editor. Preserve both forms.
+      if (foreground & FOREGROUND_INVERSE || background & COLOR_MODE_MASK) {
+        if (originals.mask[column] && originals.content[column] === content) originals.mask[column] = 0
+        continue
+      }
       if (!originals.mask[column] || originals.content[column] !== content) {
         originals.foreground[column] = foreground
         originals.content[column] = content

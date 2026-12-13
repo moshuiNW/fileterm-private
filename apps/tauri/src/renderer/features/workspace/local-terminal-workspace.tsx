@@ -1,9 +1,11 @@
-import { useId, useState, type ComponentProps } from 'react'
+import { useId, useState, type ComponentProps, type CSSProperties } from 'react'
 import type { SessionSnapshot, WorkspaceTab } from '@fileterm/core'
 import { TerminalView } from '../../components/terminal-view'
 import { t } from '../../i18n'
 import { CommandCenter } from '../commands/command-center'
 import { Tools95Panel } from '../tools95/tools95-panel'
+import { toggleNotesMode, useNotesLayout } from '../tools95/notes-layout'
+import { NotesResizer } from '../tools95/notes-resizer'
 import { LocalTerminalFrame } from './local-terminal-frame'
 import { SplitPaneLayout } from './split-pane-layout'
 import './local-terminal-workspace.css'
@@ -54,12 +56,13 @@ export function LocalTerminalWorkspace({
   const isSplit = Boolean(splitRootTab?.paneRoot)
   const commandsId = useId()
   const [localBottomTab, setLocalBottomTab] = useState<'command' | 'tools95'>('command')
-  const [tools95ManagerTrigger, setTools95ManagerTrigger] = useState(0)
+  const { compact, panelHeight } = useNotesLayout()
+  const notes = Boolean(commandProps && commandsOpen && localBottomTab === 'tools95')
   const targetLabel = t.localTerminalCommandTarget.replace('{target}', () => terminalTab.title)
 
   const commandPanel = commandProps ? (
     <div className="file-manager local-terminal-commands">
-      <div className="file-tabs">
+      <div className={notes ? 'n95-host' : 'file-tabs'}>
         <div className="file-tabs-left">
           <button
             aria-controls={commandsId}
@@ -78,73 +81,56 @@ export function LocalTerminalWorkspace({
             {t.command}
           </button>
           <button
-            aria-controls={commandsId}
-            aria-expanded={commandsOpen && localBottomTab === 'tools95'}
-            className={commandsOpen && localBottomTab === 'tools95' ? 'active' : ''}
+            aria-pressed={notes}
+            title="95 步骤笔记 · 双击切换三栏与单行"
+            className={notes ? 'active' : ''}
             type="button"
+            onDoubleClick={toggleNotesMode}
             onClick={() => {
-              if (commandsOpen && localBottomTab !== 'tools95') {
-                setLocalBottomTab('tools95')
-                return
-              }
               setLocalBottomTab('tools95')
-              onToggleCommands()
+              if (!commandsOpen) onToggleCommands()
             }}
           >
             95
           </button>
         </div>
-        {commandsOpen ? (
+        {notes ? (
+          isActive && (
+            <Tools95Panel
+              activeTab={terminalTab}
+              connected={terminalSession.connected}
+              isBusy={commandProps.isBusy}
+              onSendTerminalCommand={commandProps.onSendTerminalCommand}
+            />
+          )
+        ) : commandsOpen ? (
           <>
             <span className="file-current-path file-pane-view-label" title={targetLabel}>
               {targetLabel}
             </span>
             <div className="file-tab-actions file-tab-actions-command">
-              {localBottomTab === 'tools95' ? (
-                <button
-                  className="flat-button compact command-manager-launch"
-                  type="button"
-                  onClick={() => setTools95ManagerTrigger((prev) => prev + 1)}
-                >
-                  95 管理器
-                </button>
-              ) : (
-                <button
-                  className="flat-button compact command-manager-launch"
-                  type="button"
-                  onClick={onOpenCommandManager}
-                >
-                  {t.commandManager}
-                </button>
-              )}
+              <button
+                className="flat-button compact command-manager-launch"
+                type="button"
+                onClick={onOpenCommandManager}
+              >
+                {t.commandManager}
+              </button>
             </div>
           </>
         ) : null}
       </div>
-      <div className="local-terminal-command-content" id={commandsId} hidden={!commandsOpen}>
-        {commandsOpen && isActive ? (
-          localBottomTab === 'tools95' ? (
-            <Tools95Panel
+      <div className="local-terminal-command-content" id={commandsId} hidden={!commandsOpen || notes}>
+        {commandsOpen && isActive && !notes ? (
+          <>
+            <p className="local-terminal-command-hint">{t.localTerminalCommandHint}</p>
+            <CommandCenter
               key={terminalTab.id}
+              {...commandProps}
               activeTab={terminalTab}
-              isBusy={commandProps.isBusy}
               localConnected={terminalSession.connected}
-              onSendTerminalCommand={commandProps.onSendTerminalCommand}
-              paneWidth={commandProps.paneWidth}
-              onPaneWidthChange={commandProps.onPaneWidthChange}
-              openManagerTrigger={tools95ManagerTrigger}
             />
-          ) : (
-            <>
-              <p className="local-terminal-command-hint">{t.localTerminalCommandHint}</p>
-              <CommandCenter
-                key={terminalTab.id}
-                {...commandProps}
-                activeTab={terminalTab}
-                localConnected={terminalSession.connected}
-              />
-            </>
-          )
+          </>
         ) : null}
       </div>
     </div>
@@ -154,6 +140,7 @@ export function LocalTerminalWorkspace({
     <section
       className={`local-terminal-workspace ${isSplit ? 'is-terminal-split' : ''} ${commandProps && commandsOpen ? 'has-commands' : ''}`}
       aria-label={t.localTerminal}
+      style={notes ? ({ '--local-terminal-command-height': panelHeight } as CSSProperties) : undefined}
     >
       <LocalTerminalFrame commandPanel={commandPanel}>
         {splitRootTab?.paneRoot ? (
@@ -191,6 +178,7 @@ export function LocalTerminalWorkspace({
           />
         )}
       </LocalTerminalFrame>
+      {notes && !compact && isActive && <NotesResizer />}
     </section>
   )
 }

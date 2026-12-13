@@ -54,6 +54,7 @@ export const TerminalView = memo(function TerminalView(props: TerminalViewProps)
     runPasteSelection,
     runFind,
     runSaveSessionLog,
+    runRedraw,
     runClear,
     runSplitPane,
     runClosePane
@@ -125,6 +126,7 @@ export const TerminalView = memo(function TerminalView(props: TerminalViewProps)
           runPasteSelection={runPasteSelection}
           runFind={runFind}
           runSaveSessionLog={runSaveSessionLog}
+          runRedraw={runRedraw}
           runClear={runClear}
           runSplitPane={runSplitPane}
           runClosePane={runClosePane}

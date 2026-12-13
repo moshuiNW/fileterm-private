@@ -34,6 +34,7 @@ import { registerTerminalBlockGlyphRenderer } from '../xterm-adapters/terminal-b
 import { registerTerminalSelectionRenderer } from '../xterm-adapters/terminal-selection-renderer'
 import { registerTerminalSymbolGlyphRenderer } from '../xterm-adapters/terminal-symbol-glyph-renderer'
 import { createTerminalInputWriteQueue } from './terminal-input-write-queue'
+import { buildTerminalCommandInput } from './terminal-command-input'
 import type { TerminalLifecycleOptions, TerminalLifecycleRuntime } from './terminal-lifecycle-types'
 import { DIAGNOSTIC_SCOPES, writeDiagnosticLog } from '../lib/diagnostic-log'
 
@@ -345,6 +346,23 @@ export function createTerminalLifecycleRuntime(options: TerminalLifecycleOptions
   const writeTerminalInput = (data: string, onFailure = handleTerminalWriteFailure, ime?: boolean) => {
     void terminalInputWriteQueue.write(data, onFailure, ime)
   }
+  const sendTerminalCommand = async (command: string, appendCarriageReturn: boolean) => {
+    const commandInput = buildTerminalCommandInput(command, terminal.modes.bracketedPasteMode)
+    let writeFailed = false
+    let writeFailure: unknown
+    const writeCommandInput = async (data: string) => {
+      await terminalInputWriteQueue.write(data, (error) => {
+        writeFailed = true
+        writeFailure = error
+      })
+      if (writeFailed) throw writeFailure
+    }
+
+    // Readline and ZLE redraw the complete input line after moving to its start and end.
+    // This repairs stale live echoes while leaving the shell's cursor at the end.
+    await writeCommandInput(commandInput)
+    if (appendCarriageReturn) await writeCommandInput('\r')
+  }
   const requestReconnect = () => {
     if (
       disposed ||
@@ -422,6 +440,7 @@ export function createTerminalLifecycleRuntime(options: TerminalLifecycleOptions
     clearTerminalUnderPointer,
     writeReconnectHint,
     writeTerminalInput,
+    sendTerminalCommand,
     requestReconnect,
     getTerminalZoomOperation,
     isLastFocusedTerminal: () => lastFocusedTerminal === terminal,

@@ -45,6 +45,14 @@ function fixture() {
   }
 }
 
+test('redraw only clears the glyph cache and repaints existing screen rows', () => {
+  const { exports, terminal, refreshes } = fixture()
+  const active = terminal.buffer.active
+  exports.refreshTerminalRender(terminal)
+  assert.equal(terminal.buffer.active, active)
+  assert.deepEqual(refreshes, ['clear', [0, 23]])
+})
+
 test('screen switches invalidate rendering once per change and stop after disposal', () => {
   const { exports, terminal, refreshes, parsed } = fixture()
   const changes = []

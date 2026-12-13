@@ -31,6 +31,8 @@ const { buildOrderedTabs, nextTabAfterClose, reconcileTabOrder } = utils
 const { createWorkspaceTabsSessionActions } = load('../../src/renderer/hooks/workspace-tabs-session-actions.ts', {
   '../app/app-utils': { homeTabKey: (id) => `home:${id}`, sessionTabKey: (id) => `session:${id}` },
   '../features/common/session-send-targets': {},
+  '../features/commands/terminal-command-dispatch': { dispatchTerminalCommand: async () => {} },
+  '../components/terminal-command-sender-registry': { getTerminalCommandSender: () => undefined },
   '../i18n': i18n,
   './profile-open-guard': profileOpenGuard,
   './session-tab-memory': load('../../src/renderer/hooks/session-tab-memory.ts'),

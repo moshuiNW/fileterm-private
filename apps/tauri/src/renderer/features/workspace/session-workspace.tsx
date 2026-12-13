@@ -22,6 +22,8 @@ import { TerminalView } from '../../components/terminal-view'
 import type { SendScope, SessionSendTarget } from '../common/session-send-targets'
 import { AppIcon } from '../common/app-icon'
 import { FileManager } from '../files/file-manager'
+import { useNotesLayout } from '../tools95/notes-layout'
+import { NotesResizer } from '../tools95/notes-resizer'
 import { TerminalDock } from '../terminal/terminal-dock'
 import { t } from '../../i18n'
 import { SplitPaneLayout } from './split-pane-layout'
@@ -231,6 +233,8 @@ export function SessionWorkspace({
   const appliedWorkspaceFocusMode = useRef<boolean | null>(null)
   const isFilePanelEffectivelyCollapsed = isFilePanelCollapsed && !isFileOnly
   const effectiveFilePanelHeight = isFilePanelEffectivelyCollapsed ? 0 : filePanelHeight
+  const notes = activeView === 'tools95' && activeTab.sessionType === 'ssh' && !isFileOnly && !isTerminalOnly
+  const notesLayout = useNotesLayout()
   const clampFilePanelHeight = (workspaceHeight: number, nextHeight: number, allowSnapPastRatioLimit = false) => {
     const minHeight = 25 // Allow it to shrink to just the tabs row height
     const terminalHeightLimit = workspaceHeight - MIN_TERMINAL_PANEL_HEIGHT
@@ -615,7 +619,13 @@ export function SessionWorkspace({
     <section
       className={`session-workspace ${isFileOnly ? 'file-only' : ''} ${isTerminalOnly ? 'terminal-only' : ''} ${isFilePanelEffectivelyCollapsed ? 'file-panel-collapsed' : ''} ${isFilePanelDragging ? 'is-file-panel-dragging' : ''}`}
       ref={workspaceRef}
-      style={{ '--file-panel-height': `${effectiveFilePanelHeight}px` } as CSSProperties}
+      style={
+        {
+          '--file-panel-height':
+            notes && !isFilePanelCollapsed ? notesLayout.panelHeight : `${effectiveFilePanelHeight}px`
+        } as CSSProperties
+      }
+      data-notes-dock={notes || undefined}
     >
       {!isFileOnly ? (
         <div className={`terminal-area has-terminal-dock ${splitRootTab?.paneRoot ? 'is-terminal-split' : ''}`}>
@@ -678,7 +688,9 @@ export function SessionWorkspace({
           ) : null}
         </div>
       ) : null}
-      {!isFileOnly && !isTerminalOnly && !isFilePanelCollapsed ? (
+      {notes ? (
+        !notesLayout.compact && !isFilePanelCollapsed && isActive && <NotesResizer />
+      ) : !isFileOnly && !isTerminalOnly && !isFilePanelCollapsed ? (
         <div
           className="session-split-resizer"
           onMouseDown={(event) => {
@@ -712,6 +724,13 @@ export function SessionWorkspace({
             <FileManager
               activeSession={activeSession}
               activeTab={activeTab}
+              tools95Context={{
+                activeTab: terminalActiveTab,
+                connected: terminalActiveSession.connected,
+                isBusy,
+                sendTargets,
+                onSendTerminalCommand
+              }}
               activeView={activeView}
               onActiveViewChange={onActiveViewChange}
               filePaneMode={filePaneMode}

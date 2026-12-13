@@ -288,3 +288,153 @@ test('plain agent output avoids per-cell mapping and redundant refresh; clear sc
   assert.equal(lineReads, 1)
   colorizer.dispose()
 })
+
+test('inverse-video addresses and numbers keep their shell echo styling', () => {
+  const text = '--target 127.0.0.1 --port 22'
+  const inverse = 0x04000000
+  const addressBackground = 0x0322d3ee
+  const numberBackground = 0x03c084fc
+  const line = {
+    length: text.length,
+    _data: new Uint32Array(text.length * 3),
+    translateToString: () => text,
+    getCell(column, target) {
+      target.getWidth = () => 1
+      target.getChars = () => String.fromCharCode(this._data[column * 3])
+      return target
+    }
+  }
+  for (let column = 0; column < text.length; column++) line._data[column * 3] = text.charCodeAt(column)
+  for (const value of ['127.0.0.1', '22']) {
+    const start = text.indexOf(value)
+    const background = value.includes('.') ? addressBackground : numberBackground
+    for (let column = start; column < start + value.length; column++) {
+      line._data[column * 3 + 1] = inverse
+      line._data[column * 3 + 2] = background
+    }
+  }
+  const buffer = {
+    type: 'normal',
+    baseY: 0,
+    cursorY: 0,
+    viewportY: 0,
+    length: 1,
+    getNullCell: () => ({}),
+    getLine: () => line
+  }
+  const terminal = {
+    buffer: { normal: buffer, active: buffer },
+    rows: 1,
+    write: (_, callback) => callback?.(),
+    reset() {},
+    clear() {},
+    resize() {},
+    refresh() {},
+    registerMarker: () => ({ line: 0, isDisposed: false, dispose() {} })
+  }
+  const palette = Object.fromEntries(
+    [
+      'timestamp',
+      'service',
+      'error',
+      'warning',
+      'success',
+      'info',
+      'debug',
+      'address',
+      'number',
+      'permission',
+      'flag'
+    ].map((key) => [key, key === 'address' ? '#22d3ee' : key === 'number' ? '#c084fc' : '#fde047'])
+  )
+  const colorizer = new exports.TerminalLogColorizer(terminal, palette)
+  terminal.write(text)
+  for (const value of ['127.0.0.1', '22']) {
+    const start = text.indexOf(value)
+    for (let column = start; column < start + value.length; column++) {
+      assert.equal(line._data[column * 3 + 1], inverse)
+    }
+  }
+  assert.equal(line._data[1], 0x03fde047, 'ordinary command flags still receive semantic colors')
+  colorizer.dispose()
+})
+
+test('explicit-background command echo retains readable foreground colors without inverse video', () => {
+  for (const backgroundMode of [0x03000000, 0x01000000]) {
+    const text = '--target 127.0.0.1 --port 22'
+    const addressBackground = backgroundMode | (backgroundMode === 0x03000000 ? 0x22d3ee : 45)
+    const numberBackground = backgroundMode | (backgroundMode === 0x03000000 ? 0xc084fc : 99)
+    const originalForeground = 0x03e5e7eb
+    const line = {
+      length: text.length,
+      _data: new Uint32Array(text.length * 3),
+      translateToString: () => text,
+      getCell(column, target) {
+        target.getWidth = () => 1
+        target.getChars = () => String.fromCharCode(this._data[column * 3])
+        return target
+      }
+    }
+    for (let column = 0; column < text.length; column++) line._data[column * 3] = text.charCodeAt(column)
+    for (const value of ['127.0.0.1', '22']) {
+      const start = text.indexOf(value)
+      const background = value.includes('.') ? addressBackground : numberBackground
+      for (let column = start; column < start + value.length; column++) {
+        line._data[column * 3 + 1] = originalForeground
+        line._data[column * 3 + 2] = background
+      }
+    }
+    const buffer = {
+      type: 'normal',
+      baseY: 0,
+      cursorY: 0,
+      viewportY: 0,
+      length: 1,
+      getNullCell: () => ({}),
+      getLine: () => line
+    }
+    const terminal = {
+      buffer: { normal: buffer, active: buffer },
+      rows: 1,
+      write: (_, callback) => callback?.(),
+      reset() {},
+      clear() {},
+      resize() {},
+      refresh() {},
+      registerMarker: () => ({ line: 0, isDisposed: false, dispose() {} })
+    }
+    const palette = Object.fromEntries(
+      [
+        'timestamp',
+        'service',
+        'error',
+        'warning',
+        'success',
+        'info',
+        'debug',
+        'address',
+        'number',
+        'permission',
+        'flag'
+      ].map((key) => [key, key === 'address' ? '#22d3ee' : key === 'number' ? '#c084fc' : '#fde047'])
+    )
+    const colorizer = new exports.TerminalLogColorizer(terminal, palette)
+    terminal.write(text)
+    for (const value of ['127.0.0.1', '22']) {
+      const start = text.indexOf(value)
+      for (let column = start; column < start + value.length; column++) {
+        assert.equal(line._data[column * 3 + 1], originalForeground, value + ' must not become foreground=background')
+        assert.equal((line._data[column * 3 + 1] & 0x03ffffff) !== (line._data[column * 3 + 2] & 0x03ffffff), true)
+      }
+    }
+    assert.equal(line._data[1], 0x03fde047, 'ordinary command flags still receive semantic colors')
+    colorizer.setPalette({ ...palette, flag: '#ffffff' })
+    terminal.write('')
+    assert.equal(
+      line._data[text.indexOf('127.0.0.1') * 3 + 1],
+      originalForeground,
+      'recoloring must preserve explicit backgrounds'
+    )
+    colorizer.dispose()
+  }
+})

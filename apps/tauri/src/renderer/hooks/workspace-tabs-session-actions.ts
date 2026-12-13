@@ -4,7 +4,9 @@ import type {
   WorkspaceSnapshot,
   WorkspaceTab
 } from '@fileterm/core'
-import { homeTabKey, sessionTabKey, settledResultsError, tabStatusClass } from '../app/app-utils'
+import { homeTabKey, sessionTabKey, tabStatusClass } from '../app/app-utils'
+import { dispatchTerminalCommand } from '../features/commands/terminal-command-dispatch'
+import { getTerminalCommandSender } from '../components/terminal-command-sender-registry'
 import { resolveSelectedTabIds, type SendScope } from '../features/common/session-send-targets'
 import { t } from '../i18n'
 import { runProfileOpenOnce } from './profile-open-guard'
@@ -109,13 +111,19 @@ export function createWorkspaceTabsSessionActions(context: WorkspaceTabsActionCo
     }
 
     try {
-      const terminalCommand = command.replace(/\r\n|\r|\n/g, '\r')
-      const payload = options?.appendCarriageReturn === false ? terminalCommand : `${terminalCommand}\r`
-      const results = await Promise.allSettled(targetIds.map((tabId) => desktopApi.writeTerminal(tabId, payload)))
-      const failure = settledResultsError('发送终端命令', results)
-      if (failure) {
-        throw failure
-      }
+      await dispatchTerminalCommand(
+        (tabId, data) => desktopApi.writeTerminal(tabId, data),
+        targetIds,
+        command,
+        options,
+        (tabId, normalizedCommand, appendCarriageReturn) => {
+          const sender = getTerminalCommandSender(tabId)
+          if (sender) return sender(normalizedCommand, appendCarriageReturn)
+
+          const payload = appendCarriageReturn ? `${normalizedCommand}\r` : normalizedCommand
+          return desktopApi.writeTerminal(tabId, payload)
+        }
+      )
     } catch (error) {
       onError('发送终端命令', error)
       throw error

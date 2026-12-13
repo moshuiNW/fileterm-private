@@ -317,6 +317,7 @@ export function useTerminalView({
     isMac,
     isWindowsPty,
     isActive,
+    tabId,
     bootText: hydratedBootText,
     hostRef,
     setTerminalScrollableElement,
@@ -638,6 +639,10 @@ export function useTerminalView({
     runPasteSelection,
     runFind,
     runSaveSessionLog,
+    runRedraw() {
+      const terminal = terminalRef.current
+      if (terminal) refreshTerminalRender(terminal)
+    },
     runClear,
     runSplitPane,
     runClosePane

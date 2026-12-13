@@ -28,6 +28,7 @@ export type TerminalLifecycleOptions = {
   isMac: boolean
   isWindowsPty: boolean
   isActive: boolean
+  tabId: string
   bootText: string
   hostRef: MutableRef<HTMLDivElement | null>
   setTerminalScrollableElement(value: HTMLElement | null): void
@@ -113,6 +114,7 @@ export type TerminalLifecycleRuntime = TerminalLifecycleOptions & {
   clearTerminalUnderPointer(): void
   writeReconnectHint(): void
   writeTerminalInput(data: string, onFailure?: (error: unknown) => void, ime?: boolean): void
+  sendTerminalCommand(command: string, appendCarriageReturn: boolean): Promise<void>
   requestReconnect(): boolean
   getTerminalZoomOperation(event: KeyboardEvent): TerminalZoomOperation | null
   isLastFocusedTerminal(): boolean

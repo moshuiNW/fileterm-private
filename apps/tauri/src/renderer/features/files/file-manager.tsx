@@ -35,7 +35,6 @@ import { t } from '../../i18n'
 import { WorkspaceLoadingState } from '../common/workspace-loading-state'
 import type { SendScope, SessionSendTarget } from '../common/session-send-targets'
 import { CommandCenter } from '../commands/command-center'
-import { Tools95Panel } from '../tools95/tools95-panel'
 import { SshTunnelPanel } from '../workspace/ssh-tunnel-panel'
 import { FileManagerContextMenuHost } from './file-manager-context-menu-host'
 import { getFileDropTarget, getFileDropTargetAtPoint } from './file-drop-target'
@@ -48,10 +47,12 @@ import { matchesFileFilter, type FileFilterConfig } from './file-filter'
 import { getDragPreviewIcon, sortRemoteFiles } from './file-manager-utils'
 import type { FileContextMenuState, FilePane, InternalFileDrag, InternalFileDragPreview } from './file-manager-types'
 import type { FileDropTarget } from './file-drop-target'
+import type { ExecutionContext } from '../tools95/execution-service'
 
 export function FileManager({
   activeSession,
   activeTab,
+  tools95Context,
   activeView,
   onActiveViewChange,
   commandPaneWidth,
@@ -108,6 +109,7 @@ export function FileManager({
 }: {
   activeSession: SessionSnapshot
   activeTab: WorkspaceTab | null
+  tools95Context?: ExecutionContext
   sendTargets: SessionSendTarget[]
   commandFolders: CommandFolder[]
   commandTemplates: CommandTemplate[]
@@ -194,7 +196,6 @@ export function FileManager({
   const [keyboardPane, setKeyboardPane] = useState<'local' | 'remote'>('remote')
   const [leftPaneModeError, setLeftPaneModeError] = useState<string | null>(null)
   const [resetColumnsTrigger, setResetColumnsTrigger] = useState(0)
-  const [tools95ManagerTrigger, setTools95ManagerTrigger] = useState(0)
   const [contextMenu, setContextMenu] = useState<FileContextMenuState | null>(null)
   const splitRef = useRef<HTMLDivElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -747,6 +748,15 @@ export function FileManager({
             activeSession={activeSession}
             activeTab={activeTab}
             activeView={activeView}
+            tools95Context={
+              tools95Context ?? {
+                activeTab,
+                connected: activeSession.connected,
+                isBusy,
+                sendTargets,
+                onSendTerminalCommand
+              }
+            }
             canManageTunnels={canManageTunnels}
             canUseRemoteFiles={canUseRemoteFiles}
             clipboardStatusText={clipboardStatusText}
@@ -754,7 +764,6 @@ export function FileManager({
             onChooseUploadFiles={onChooseUploadFiles}
             onDownloadFiles={onDownloadFiles}
             onOpenCommandManager={onOpenCommandManager}
-            onOpenTools95Manager={() => setTools95ManagerTrigger((prev) => prev + 1)}
             onOpenFileTransfers={onOpenFileTransfers}
             onOpenRemoteItem={onOpenRemoteItem}
             onRefresh={onRefresh}
@@ -790,22 +799,7 @@ export function FileManager({
                 <WorkspaceLoadingState className="workspace-loading-state--overlay" />
               ) : null}
             </div>
-          ) : activeView === 'tools95' && isSshSession ? (
-            <div className="workspace-view-content">
-              <Tools95Panel
-                activeTab={activeTab}
-                isBusy={isBusy}
-                sendTargets={sendTargets}
-                onSendTerminalCommand={onSendTerminalCommand}
-                paneWidth={commandPaneWidth}
-                onPaneWidthChange={onCommandPaneWidthChange}
-                openManagerTrigger={tools95ManagerTrigger}
-              />
-              {isViewLoading || isWorkspaceSwitching ? (
-                <WorkspaceLoadingState className="workspace-loading-state--overlay" />
-              ) : null}
-            </div>
-          ) : (
+          ) : activeView === 'tools95' && isSshSession ? null : (
             <FileManagerPanes
               leftPaneMode={filePaneMode}
               treeTabId={activeTab?.id ?? ''}

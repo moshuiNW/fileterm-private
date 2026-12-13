@@ -4,6 +4,9 @@ import { t } from '../../i18n'
 import { AppIcon } from '../common/app-icon'
 import { StableButtonLabel } from '../common/stable-button-content'
 import { DropdownSelect } from '../common/dropdown-select'
+import { Tools95Panel } from '../tools95/tools95-panel'
+import { toggleNotesMode } from '../tools95/notes-layout'
+import type { ExecutionContext } from '../tools95/execution-service'
 import './file-manager-toolbar.css'
 
 export function FileManagerToolbar({
@@ -20,7 +23,6 @@ export function FileManagerToolbar({
   onChooseUploadFiles,
   onDownloadFiles,
   onOpenCommandManager,
-  onOpenTools95Manager,
   onOpenFileTransfers,
   onOpenRemoteItem,
   onRefresh,
@@ -28,7 +30,8 @@ export function FileManagerToolbar({
   remoteFileAccessMode,
   selectedRemoteItems,
   setResetColumnsTrigger,
-  switchActiveView
+  switchActiveView,
+  tools95Context = {}
 }: {
   leftPaneMode: FilePaneMode
   leftPaneModeError: string | null
@@ -43,7 +46,6 @@ export function FileManagerToolbar({
   onChooseUploadFiles(): void
   onDownloadFiles(items: RemoteFileItem[], targetDirectory?: string | null): void
   onOpenCommandManager(): void
-  onOpenTools95Manager(): void
   onOpenFileTransfers(): void
   onOpenRemoteItem(item: RemoteFileItem): void
   onRefresh(): void
@@ -52,15 +54,17 @@ export function FileManagerToolbar({
   selectedRemoteItems: RemoteFileItem[]
   setResetColumnsTrigger: Dispatch<SetStateAction<number>>
   switchActiveView(nextView: 'file' | 'command' | 'tunnel' | 'tools95'): void
+  tools95Context?: ExecutionContext
 }) {
   const selectedItem = selectedRemoteItems.length === 1 ? selectedRemoteItems[0] : undefined
   const previewItem = selectedItem?.type === 'file' ? selectedItem : undefined
   const downloadableItems = selectedRemoteItems.filter((item) => item.name !== '..')
   const desktop = window.fileterm?.isDesktop
   const downloadLabel = desktop ? t.downloadMore : t.download
+  const notes = activeView === 'tools95' && isSshSession
 
   return (
-    <div className="file-tabs">
+    <div className={notes ? 'n95-host' : 'file-tabs'}>
       <div className="file-tabs-left">
         <button
           className={activeView === 'file' ? 'active' : ''}
@@ -91,23 +95,28 @@ export function FileManagerToolbar({
           <button
             className={activeView === 'tools95' ? 'active' : ''}
             type="button"
+            aria-pressed={notes}
+            title="95 步骤笔记 · 双击切换三栏与单行"
+            onDoubleClick={toggleNotesMode}
             onClick={() => switchActiveView('tools95')}
           >
             95
           </button>
         ) : null}
       </div>
-      <span
-        className={`file-current-path ${activeView !== 'file' ? 'file-pane-view-label' : clipboardStatusText ? 'is-status-hint' : ''}`}
-      >
-        {activeView === 'file'
-          ? clipboardStatusText || activeSession.remotePath
-          : activeView === 'command'
-            ? t.commandPreview
-            : activeView === 'tools95'
-              ? '95Tools 命令扩展'
+      {notes ? (
+        <Tools95Panel {...tools95Context} />
+      ) : (
+        <span
+          className={`file-current-path ${activeView !== 'file' ? 'file-pane-view-label' : clipboardStatusText ? 'is-status-hint' : ''}`}
+        >
+          {activeView === 'file'
+            ? clipboardStatusText || activeSession.remotePath
+            : activeView === 'command'
+              ? t.commandPreview
               : t.runtimeTunnelTab}
-      </span>
+        </span>
+      )}
       {activeView === 'file' ? (
         <div className="file-tab-actions">
           <button
@@ -198,12 +207,6 @@ export function FileManagerToolbar({
         <div className="file-tab-actions file-tab-actions-command">
           <button className="flat-button compact command-manager-launch" type="button" onClick={onOpenCommandManager}>
             {t.commandManager}
-          </button>
-        </div>
-      ) : activeView === 'tools95' ? (
-        <div className="file-tab-actions file-tab-actions-command">
-          <button className="flat-button compact command-manager-launch" type="button" onClick={onOpenTools95Manager}>
-            95 管理器
           </button>
         </div>
       ) : null}
