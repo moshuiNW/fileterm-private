@@ -91,6 +91,7 @@ export type WorkspaceTabsDerivedState = {
   workspaceNavDirection: WorkspaceNavigationDirection
   orderedTabs: OrderedTabEntry[]
   sessionSendTargets: SessionSendTarget[]
+  terminalSendTargets?: SessionSendTarget[]
   activeTerminalDockSendState: TerminalDockSendState
   isHomeWorkspaceVisible: boolean
   showSidebar: boolean
@@ -135,6 +136,7 @@ export type WorkspaceTabsActionContext = Pick<
   hasHydratedMainTabUiState: boolean
   activeTerminalDockSendState: TerminalDockSendState
   sessionSendTargets: SessionSendTarget[]
+  terminalSendTargets?: SessionSendTarget[]
   setTerminalDockSendStateByTabId: Dispatch<SetStateAction<Record<string, TerminalDockSendState>>>
   setClosingSessionTabIds: Dispatch<SetStateAction<string[]>>
   shortcutCloseConfirm: ShortcutCloseConfirm | null

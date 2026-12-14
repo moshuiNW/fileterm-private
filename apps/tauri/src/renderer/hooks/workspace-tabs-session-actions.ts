@@ -38,6 +38,7 @@ export function createWorkspaceTabsSessionActions(context: WorkspaceTabsActionCo
     activePaneTab,
     activeTerminalDockSendState,
     sessionSendTargets,
+    terminalSendTargets,
     setTerminalDockSendStateByTabId,
     setClosingSessionTabIds,
     pendingHomeReplacementKeyRef,
@@ -103,7 +104,13 @@ export function createWorkspaceTabsSessionActions(context: WorkspaceTabsActionCo
     const usesDockState = options === undefined && scope === undefined && selectedTabIds === undefined
     const effectiveScope = scope ?? activeTerminalDockSendState.scope
     const effectiveSelectedTabIds = selectedTabIds ?? activeTerminalDockSendState.selectedTabIds
-    const targetIds = resolveSelectedTabIds(effectiveScope, activePaneTab, effectiveSelectedTabIds, sessionSendTargets)
+    const explicitTerminalTargetIds =
+      effectiveScope === 'selected-ssh' && selectedTabIds !== undefined && terminalSendTargets
+        ? new Set(terminalSendTargets.map((target) => target.tabId))
+        : null
+    const targetIds = explicitTerminalTargetIds
+      ? uniqueStrings(effectiveSelectedTabIds.filter((tabId) => explicitTerminalTargetIds.has(tabId)))
+      : resolveSelectedTabIds(effectiveScope, activePaneTab, effectiveSelectedTabIds, sessionSendTargets)
 
     if (!targetIds.length) {
       onStatusMessage(t.commandNoAvailableTargets)

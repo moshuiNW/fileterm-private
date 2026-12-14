@@ -270,6 +270,11 @@ test('command input uses bracketed paste and redraws a single-line shell buffer 
   )
   assert.equal(buildTerminalCommandInput('echo one\recho two', true), 'echo one\recho two')
   assert.equal(buildTerminalCommandInput('echo ok', false), 'echo ok\u0001\u0005')
+  assert.equal(buildTerminalCommandInput('iptables -S', false, { redrawReadline: false }), 'iptables -S')
+  assert.equal(
+    buildTerminalCommandInput('iptables -S', true, { redrawReadline: false }),
+    '\u001b[200~iptables -S\u001b[201~'
+  )
 })
 
 test('terminal command dispatch writes the complete substituted command once to every frozen target', async () => {
@@ -293,12 +298,41 @@ test('terminal command dispatch normalizes line endings and does not append a ca
   assert.deepEqual(plain(writes), ['echo 1\recho 2\recho 3\r'])
 })
 
-test('target selection handles current, selected, all SSH and disconnected local sessions', () => {
+test('target selection handles current, selected, all SSH and local sessions', () => {
   const f = fixture(),
     { context } = input(f)
-  assert.deepEqual(plain(service.resolveExecutionTargets(context, 'current', [])), ['a'])
-  assert.deepEqual(plain(service.resolveExecutionTargets(context, 'selected-ssh', ['b', 'stale', 'b'])), ['b'])
-  assert.deepEqual(plain(service.resolveExecutionTargets(context, 'all-ssh', [])), ['a', 'b'])
+  const mixedTargets = [
+    { tabId: 'a', sessionType: 'ssh' },
+    { tabId: 'b', sessionType: 'ssh' },
+    { tabId: 'local', sessionType: 'local' }
+  ]
+  const mixedContext = { ...context, sendTargets: mixedTargets }
+  assert.deepEqual(plain(service.resolveExecutionTargets(mixedContext, 'current', [])), ['a'])
+  assert.deepEqual(plain(service.resolveExecutionTargets(mixedContext, 'selected-ssh', ['b', 'local', 'stale', 'b'])), [
+    'b',
+    'local'
+  ])
+  assert.deepEqual(plain(service.resolveExecutionTargets(mixedContext, 'all-ssh', [])), ['a', 'b'])
+  assert.deepEqual(
+    plain(
+      service.resolveExecutionTargets(
+        { activeTab: { id: 'local', sessionType: 'local' }, connected: true, sendTargets: mixedTargets },
+        'selected-ssh',
+        ['a', 'local']
+      )
+    ),
+    ['a', 'local']
+  )
+  assert.deepEqual(
+    plain(
+      service.resolveExecutionTargets(
+        { activeTab: { id: 'local', sessionType: 'local' }, connected: true, sendTargets: mixedTargets },
+        'all-ssh',
+        []
+      )
+    ),
+    ['a', 'b']
+  )
   assert.deepEqual(
     plain(
       service.resolveExecutionTargets(
@@ -481,4 +515,56 @@ test('an empty managed execution configuration restores without breaking the not
   assert.deepEqual(plain(cfg.projects), [])
   assert.deepEqual(plain(notes.readCatalogue(cfg, true)), [])
   assert.throws(() => notes.readCatalogue(cfg), /未找到 95 项目/)
+})
+
+test('95 execution can target local terminals from an SSH tab and only uploads scripts to SSH targets', async () => {
+  const targets = load('../common/session-send-targets')
+  const { createWorkspaceTabsSessionActions } = load('../../hooks/workspace-tabs-session-actions', {
+    '../features/common/session-send-targets': targets,
+    '../app/app-utils': { settledResultsError: () => null },
+    '../features/commands/terminal-command-dispatch': { dispatchTerminalCommand },
+    '../components/terminal-command-sender-registry': { getTerminalCommandSender: () => undefined },
+    './workspace-tabs-utils': { uniqueStrings: (values) => [...new Set(values)] }
+  })
+  const writes = []
+  const allTargets = [
+    { tabId: 'a', sessionType: 'ssh', title: 'kali' },
+    { tabId: 'local', sessionType: 'local', title: '本地终端' }
+  ]
+  const workspaceContext = {
+    activePaneTab: { id: 'a', sessionType: 'ssh' },
+    sessionSendTargets: [{ tabId: 'a', sessionType: 'ssh', title: 'kali' }],
+    terminalSendTargets: allTargets,
+    desktopApi: { writeTerminal: async (...args) => writes.push(args) }
+  }
+  const callback = createWorkspaceTabsSessionActions(workspaceContext).sendTerminalCommand
+
+  // 1. From SSH tab, send only to local terminal -> skips SFTP upload, writes to local terminal
+  const f1 = fixture({ immediate: 'done' })
+  const r1 = input(f1)
+  r1.scope = 'selected-ssh'
+  r1.selected = ['local']
+  r1.context.sendTargets = allTargets
+  r1.context.onSendTerminalCommand = callback
+  await service.executeStep(r1)
+  assert.equal(f1.calls.filter((call) => call[0] === 'upload').length, 0)
+  assert.deepEqual(plain(writes), [['local', 'python3 -u /tmp/95tools/project/test.py saved-value \r']])
+
+  // 2. From SSH tab, send to both SSH and local -> uploads only to SSH, writes command to both
+  writes.length = 0
+  const f2 = fixture({ immediate: 'done' })
+  const r2 = input(f2)
+  r2.scope = 'selected-ssh'
+  r2.selected = ['a', 'local']
+  r2.context.sendTargets = allTargets
+  r2.context.onSendTerminalCommand = callback
+  await service.executeStep(r2)
+  assert.deepEqual(
+    f2.calls.filter((call) => call[0] === 'upload').map((call) => call[1]),
+    ['a']
+  )
+  assert.deepEqual(plain(writes), [
+    ['a', 'python3 -u /tmp/95tools/project/test.py saved-value \r'],
+    ['local', 'python3 -u /tmp/95tools/project/test.py saved-value \r']
+  ])
 })

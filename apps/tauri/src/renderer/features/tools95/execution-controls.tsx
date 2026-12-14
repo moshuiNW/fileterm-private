@@ -45,11 +45,21 @@ export function ExecutionControls({
   const locked = useRef(false)
   const [message, report] = useState('')
   const [failed, setFailed] = useState(false)
-  const local = context.activeTab?.sessionType === 'local'
   const targets = context.sendTargets ?? NO_TARGETS
+  const sshTargets = targets.filter((target) => target.sessionType !== 'local')
   const template = templateFor(config, project, step)
   const rendered = renderExecution(config, project, step, editing ? draft : template)
   const ids = resolveExecutionTargets(context, scope, selected)
+  const hasSshTarget = ids.some((id) => {
+    const target = targets.find((item) => item.tabId === id)
+    if (target?.sessionType) return target.sessionType === 'ssh'
+    return context.activeTab?.id === id ? context.activeTab.sessionType === 'ssh' : true
+  })
+  const hasLocalTarget = ids.some((id) => {
+    const target = targets.find((item) => item.tabId === id)
+    if (target?.sessionType) return target.sessionType === 'local'
+    return context.activeTab?.id === id && context.activeTab.sessionType === 'local'
+  })
   const canSend =
     !sending &&
     !context.isBusy &&
@@ -59,7 +69,7 @@ export function ExecutionControls({
     !!rendered.command.trim() &&
     !rendered.missing.length
   const script = step.sourceScript
-  const upload = !local && !!script && config.autoUploadScript
+  const upload = hasSshTarget && !!script && config.autoUploadScript
   const params = config.paramValues[project.key] ?? {}
   const fields = new Map(project.fields.map((field) => [field.key, field]))
   const storageKey = stepKey(project.key, step.id)
@@ -256,7 +266,7 @@ export function ExecutionControls({
         {!!rendered.missing.length && <p className="n95-warning">待填写：{rendered.missing.join('、')}</p>}
         {!rendered.command.trim() && <p className="n95-muted">此步骤暂无命令，可编辑后发送。</p>}
         <div className="n95-execution-row">
-          {!local && script && (
+          {hasSshTarget && script && (
             <label className="n95-review">
               <SelectionControl
                 type="checkbox"
@@ -281,20 +291,17 @@ export function ExecutionControls({
             <span>追加回车</span>
           </label>
         </div>
-        {local ? (
-          <p className="n95-muted">当前本地终端：{context.activeTab?.title}。脚本上传仅用于 SSH 会话。</p>
-        ) : (
-          <SessionSendTargetPicker
-            scope={scope}
-            selectedTabIds={selected.filter((id) => targets.some((target) => target.tabId === id))}
-            targets={targets}
-            onScopeChange={setScope}
-            onSelectedTabIdsChange={setSelected}
-            popover
-            currentLabel={`当前终端 · ${context.activeTab?.title ?? '未连接'}`}
-            allLabel={`全部 SSH（${targets.length}）`}
-          />
-        )}
+        <SessionSendTargetPicker
+          scope={scope}
+          selectedTabIds={selected.filter((id) => targets.some((target) => target.tabId === id))}
+          targets={targets}
+          onScopeChange={setScope}
+          onSelectedTabIdsChange={setSelected}
+          popover
+          currentLabel={`当前终端 · ${context.activeTab?.title ?? '未连接'}`}
+          allLabel={`全部 SSH（${sshTargets.length}）`}
+        />
+        {hasLocalTarget && script && <p className="n95-muted">脚本上传仅用于 SSH 会话，本地终端将直接发送命令。</p>}
         {!ids.length && <p className="n95-muted">请选择已连接的终端。</p>}
         <div className="n95-execution-footer">
           <button

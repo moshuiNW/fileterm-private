@@ -3,6 +3,7 @@ import type { SessionSnapshot, WorkspaceTab } from '@fileterm/core'
 import { TerminalView } from '../../components/terminal-view'
 import { t } from '../../i18n'
 import { CommandCenter } from '../commands/command-center'
+import type { SessionSendTarget } from '../common/session-send-targets'
 import { Tools95Panel } from '../tools95/tools95-panel'
 import { toggleNotesMode, useNotesLayout } from '../tools95/notes-layout'
 import { NotesResizer } from '../tools95/notes-resizer'
@@ -21,6 +22,7 @@ export function LocalTerminalWorkspace({
   onToggleCommands,
   onOpenCommandManager,
   commandProps,
+  tools95SendTargets,
   onRestart,
   onCloseTab,
   splitRootTab,
@@ -43,6 +45,7 @@ export function LocalTerminalWorkspace({
     ComponentProps<typeof CommandCenter>,
     'activeTab' | 'localConnected' | 'sendTargets' | 'onExecute'
   >
+  tools95SendTargets?: SessionSendTarget[]
   onRestart(tabId: string): Promise<void>
   onCloseTab(): void
   splitRootTab?: WorkspaceTab
@@ -100,6 +103,7 @@ export function LocalTerminalWorkspace({
               activeTab={terminalTab}
               connected={terminalSession.connected}
               isBusy={commandProps.isBusy}
+              sendTargets={tools95SendTargets}
               onSendTerminalCommand={commandProps.onSendTerminalCommand}
             />
           )

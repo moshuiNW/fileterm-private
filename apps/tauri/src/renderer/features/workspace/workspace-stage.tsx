@@ -73,6 +73,7 @@ function WorkspaceStageContent({
   onFilePanelSnapTargetCommit,
   rememberFilePanelRatio,
   sendTargets,
+  tools95SendTargets,
   terminalDockSendScope,
   terminalDockSelectedTabIds,
   commandFolders,
@@ -206,6 +207,7 @@ function WorkspaceStageContent({
   onFilePanelSnapTargetCommit(target: FilePanelSnapTarget | null): void
   rememberFilePanelRatio: boolean
   sendTargets: SessionSendTarget[]
+  tools95SendTargets?: SessionSendTarget[]
   terminalDockSendScope: SendScope
   terminalDockSelectedTabIds: string[]
   commandFolders: CommandFolder[]
@@ -424,6 +426,7 @@ function WorkspaceStageContent({
                 onPaneWidthChange: onCommandPaneWidthChange
               }
         }
+        tools95SendTargets={tools95SendTargets ?? sendTargets}
         onCloseTab={onCloseTab}
         onRestart={onReconnectLocalTerminal}
         splitRootTab={splitRootTab}
@@ -466,6 +469,7 @@ function WorkspaceStageContent({
         onFilePanelSnapTargetCommit={onFilePanelSnapTargetCommit}
         rememberFilePanelRatio={rememberFilePanelRatio}
         sendTargets={sendTargets}
+        tools95SendTargets={tools95SendTargets ?? sendTargets}
         terminalDockSendScope={terminalDockSendScope}
         terminalDockSelectedTabIds={terminalDockSelectedTabIds}
         commandFolders={commandFolders}

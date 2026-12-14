@@ -99,6 +99,7 @@ export function AppMainWorkspace({ model }: { model: AppViewModel }) {
     workspaceNavDirection,
     orderedTabs,
     sessionSendTargets,
+    terminalSendTargets,
     activeTerminalDockSendState,
     updateTerminalDockSendScope,
     updateTerminalDockSelectedTabIds,
@@ -625,6 +626,7 @@ export function AppMainWorkspace({ model }: { model: AppViewModel }) {
                 onFilePanelSnapTargetCommit={commitActiveFilePanelSnapTarget}
                 rememberFilePanelRatio={filePanelRememberRatio}
                 sendTargets={sessionSendTargets}
+                tools95SendTargets={terminalSendTargets}
                 terminalDockSendScope={activeTerminalDockSendState.scope}
                 terminalDockSelectedTabIds={activeTerminalDockSendState.selectedTabIds}
                 commandFolders={workspace.commandFolders || []}

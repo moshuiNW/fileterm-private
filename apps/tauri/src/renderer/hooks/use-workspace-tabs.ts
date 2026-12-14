@@ -471,10 +471,14 @@ export function useWorkspaceTabs({
     [localTabs, tabOrder, visibleWorkspaceTabs]
   )
 
-  const sessionSendTargets = useMemo<SessionSendTarget[]>(
+  const terminalSendTargets = useMemo<SessionSendTarget[]>(
     () =>
       orderedTabs.flatMap((entry, index) => {
-        if (entry.kind !== 'session' || entry.tab.sessionType !== 'ssh') {
+        if (
+          entry.kind !== 'session' ||
+          (entry.tab.sessionType !== 'ssh' && entry.tab.sessionType !== 'local') ||
+          entry.tab.isBackground
+        ) {
           return []
         }
 
@@ -489,11 +493,17 @@ export function useWorkspaceTabs({
             index: index + 1,
             title: entry.tab.title,
             label: `${index + 1} ${entry.tab.title}`,
-            isCurrent: entry.tab.id === activeTab?.id
+            isCurrent: entry.tab.id === activeTab?.id,
+            sessionType: entry.tab.sessionType
           }
         ]
       }),
     [activeTab?.id, orderedTabs, workspace.sessions]
+  )
+
+  const sessionSendTargets = useMemo<SessionSendTarget[]>(
+    () => terminalSendTargets.filter((target) => target.sessionType === 'ssh'),
+    [terminalSendTargets]
   )
 
   const activeTerminalDockSendState = activePaneTab
@@ -571,6 +581,7 @@ export function useWorkspaceTabs({
     hasHydratedMainTabUiState,
     activeTerminalDockSendState,
     sessionSendTargets,
+    terminalSendTargets,
     setTerminalDockSendStateByTabId,
     setClosingSessionTabIds,
     shortcutCloseConfirm,
@@ -772,6 +783,7 @@ export function useWorkspaceTabs({
     workspaceNavDirection,
     orderedTabs,
     sessionSendTargets,
+    terminalSendTargets,
     connectProfile,
     openProfile,
     openLocalTerminal,

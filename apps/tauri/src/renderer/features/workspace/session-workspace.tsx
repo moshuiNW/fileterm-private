@@ -68,6 +68,7 @@ export function SessionWorkspace({
   onFilePanelSnapTargetCommit,
   rememberFilePanelRatio,
   sendTargets,
+  tools95SendTargets,
   terminalDockSendScope,
   terminalDockSelectedTabIds,
   localItems,
@@ -147,6 +148,7 @@ export function SessionWorkspace({
   onFilePanelSnapTargetCommit(target: FilePanelSnapTarget | null): void
   rememberFilePanelRatio: boolean
   sendTargets: SessionSendTarget[]
+  tools95SendTargets?: SessionSendTarget[]
   terminalDockSendScope: SendScope
   terminalDockSelectedTabIds: string[]
   localItems: LocalFileItem[]
@@ -728,7 +730,7 @@ export function SessionWorkspace({
                 activeTab: terminalActiveTab,
                 connected: terminalActiveSession.connected,
                 isBusy,
-                sendTargets,
+                sendTargets: tools95SendTargets ?? sendTargets,
                 onSendTerminalCommand
               }}
               activeView={activeView}

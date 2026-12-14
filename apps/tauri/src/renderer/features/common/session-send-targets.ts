@@ -8,6 +8,7 @@ export type SessionSendTarget = {
   title: string
   label: string
   isCurrent: boolean
+  sessionType?: 'ssh' | 'local'
 }
 
 export function summarizeSendTarget(

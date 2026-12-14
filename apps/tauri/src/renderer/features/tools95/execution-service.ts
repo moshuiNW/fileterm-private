@@ -32,11 +32,13 @@ const activeRuns = new Set<string>()
 
 export function resolveExecutionTargets(context: ExecutionContext, scope: SendScope, selected: string[]) {
   const { activeTab, connected, sendTargets = [] } = context
-  if (activeTab?.sessionType === 'local') return connected && !activeTab.isBackground ? [activeTab.id] : []
-  if (activeTab?.sessionType !== 'ssh') return []
+  if (activeTab?.sessionType !== 'ssh' && activeTab?.sessionType !== 'local') return []
   const available = new Set(sendTargets.map((target) => target.tabId))
   if (scope === 'current') return connected && !activeTab.isBackground ? [activeTab.id] : []
-  return scope === 'all-ssh' ? [...available] : [...new Set(selected.filter((id) => available.has(id)))]
+  if (scope === 'all-ssh') {
+    return [...new Set(sendTargets.filter((target) => target.sessionType !== 'local').map((target) => target.tabId))]
+  }
+  return [...new Set(selected.filter((id) => available.has(id)))]
 }
 
 async function ensureDirectory(api: UploadApi, tabId: string, path: string) {
@@ -139,12 +141,22 @@ export async function executeStep(input: {
     const assertConnected = async () => {
       const snapshot = await api.getSnapshot()
       if (ids.some((id) => !snapshot.sessions[id]?.connected)) throw new Error('目标终端已断开，命令未发送。')
+      return snapshot
     }
-    await assertConnected()
-    const upload = context.activeTab?.sessionType === 'ssh' && config.autoUploadScript && step.sourceScript
+    const beforeSnapshot = await assertConnected()
+    const isSshTarget = (id: string) => {
+      const target = context.sendTargets?.find((item) => item.tabId === id)
+      if (target?.sessionType) return target.sessionType === 'ssh'
+      const tab = beforeSnapshot.tabs?.find((item) => item.id === id)
+      if (tab?.sessionType) return tab.sessionType === 'ssh'
+      if (context.activeTab?.id === id) return context.activeTab.sessionType === 'ssh'
+      return true
+    }
+    const sshIds = ids.filter(isSshTarget)
+    const upload = sshIds.length > 0 && config.autoUploadScript && step.sourceScript
     if (upload) {
       const localPath = joinLocalPath(config.scriptsRoot, upload.relativePath)
-      for (const id of ids) {
+      for (const id of sshIds) {
         const target = context.sendTargets?.find((item) => item.tabId === id)?.title ?? id
         report(`正在上传 ${upload.filename} → ${target}`)
         await uploadScriptAndWait(api, id, localPath, rendered.remoteRunDir, upload.filename, input.waitOptions)
@@ -157,7 +169,7 @@ export async function executeStep(input: {
     await context.onSendTerminalCommand(
       rendered.command,
       { appendCarriageReturn: config.appendCarriageReturn },
-      context.activeTab?.sessionType === 'local' || scope === 'current' ? 'current' : 'selected-ssh',
+      scope === 'current' ? 'current' : 'selected-ssh',
       ids
     )
     return `${upload ? '脚本已上传，' : ''}命令已发送至 ${ids.length} 个终端${config.appendCarriageReturn ? '（已追加回车）' : '（未追加回车）'}`

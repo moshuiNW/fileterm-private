@@ -347,7 +347,9 @@ export function createTerminalLifecycleRuntime(options: TerminalLifecycleOptions
     void terminalInputWriteQueue.write(data, onFailure, ime)
   }
   const sendTerminalCommand = async (command: string, appendCarriageReturn: boolean) => {
-    const commandInput = buildTerminalCommandInput(command, terminal.modes.bracketedPasteMode)
+    const commandInput = buildTerminalCommandInput(command, terminal.modes.bracketedPasteMode, {
+      redrawReadline: !isWindowsPty
+    })
     let writeFailed = false
     let writeFailure: unknown
     const writeCommandInput = async (data: string) => {
