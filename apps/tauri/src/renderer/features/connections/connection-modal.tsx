@@ -103,12 +103,12 @@ export function ConnectionModal({
   const supportsNetwork =
     graphical || form.type === 'ssh' || form.type === 'sftp' || form.type === 'telnet' || form.type === 'ftp'
   const supportsFilePaneMode =
-    form.type === 'ftp' || form.type === 'sftp' || (form.type === 'ssh' && form.deviceMode !== 'network-device')
+    form.type === 'ftp' || form.type === 'sftp' || form.type === 'adb' || (form.type === 'ssh' && form.deviceMode !== 'network-device')
   const supportsTerminal = !graphical && form.type !== 'ftp' && form.type !== 'sftp'
   const supportsSessionLogs = supportsTerminal
   const supportsAdvanced = form.type === 'ssh' || form.type === 'ftp' || form.type === 'sftp' || form.type === 'rdp'
   const supportsReliability =
-    form.type === 'ssh' || form.type === 'sftp' || form.type === 'telnet' || form.type === 'ftp'
+    form.type === 'ssh' || form.type === 'sftp' || form.type === 'telnet' || form.type === 'ftp' || form.type === 'adb'
   const isNetworkDevice = form.type === 'ssh' && form.deviceMode === 'network-device'
   const showsNetworkDeviceVendor = form.type === 'ssh' && (isNetworkDevice || form.deviceMode === 'auto')
   const platform = window.fileterm?.platform
@@ -177,7 +177,9 @@ export function ConnectionModal({
           ? t.telnetConnection
           : form.type === 'serial'
             ? t.serialConnection
-            : t.sshConnection
+            : form.type === 'adb'
+              ? t.adbConnection
+              : t.sshConnection
 
   const isFormBusy = isSubmitting || isTestingConnection
   const isTestBusy = isFormBusy || isTestRetryCoolingDown

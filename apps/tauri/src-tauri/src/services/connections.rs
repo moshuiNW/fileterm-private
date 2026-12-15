@@ -29,6 +29,8 @@ fn profile_type(value: Option<&str>) -> String {
         "telnet".to_string()
     } else if value.contains("serial") {
         "serial".to_string()
+    } else if value.contains("adb") {
+        "adb".to_string()
     } else {
         "ssh".to_string()
     }
@@ -40,6 +42,7 @@ fn default_port(kind: &str) -> u64 {
         "telnet" => 23,
         "rdp" => 3389,
         "vnc" => 5900,
+        "adb" => 5555,
         _ => 22,
     }
 }
@@ -148,7 +151,7 @@ fn normalize_external_profile(raw: &Value, fallback_name: &str) -> Result<Value,
         .get("port")
         .and_then(Value::as_u64)
         .unwrap_or_else(|| default_port(&kind));
-    if kind != "serial" && (valid_host(&host).is_none() || !(1..=65535).contains(&port)) {
+    if kind != "serial" && kind != "adb" && (valid_host(&host).is_none() || !(1..=65535).contains(&port)) {
         return Err("缺少有效 Host 或 Port".to_string());
     }
     if kind == "serial" && safe_string(source.get("devicePath")).is_empty() {

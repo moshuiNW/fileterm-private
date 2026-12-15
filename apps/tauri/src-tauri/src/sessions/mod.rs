@@ -10,6 +10,7 @@ pub mod local_terminal;
 pub(crate) mod network_connections;
 pub(crate) mod reconnect;
 pub(crate) mod relay_io;
+pub mod adb;
 pub mod serial;
 pub mod ssh;
 pub mod system_metrics;

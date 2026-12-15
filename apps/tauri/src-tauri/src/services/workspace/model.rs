@@ -315,6 +315,14 @@ impl ConnectionCapabilities {
                 file_access: true,
                 tunnels: true,
             },
+            "adb" => Self {
+                terminal: true,
+                files: true,
+                resource_monitoring: false,
+                shell_integration: false,
+                file_access: false,
+                tunnels: false,
+            },
             "ftp" => Self {
                 terminal: false,
                 files: true,

@@ -211,6 +211,7 @@ pub async fn app_test_connection(
         "rdp" | "vnc" => Err("Remote desktop requires FileTerm desktop".into()),
         "ftp" => crate::sessions::ftp::test_connection(&resolved_profile).await,
         "telnet" => crate::sessions::telnet::test_connection(&resolved_profile).await,
+        "adb" => crate::sessions::adb::test_connection(&resolved_profile).await,
         "serial" => {
             crate::sessions::serial::test_connection(&app, &resolved_profile, &test_tab_id).await
         }
@@ -374,8 +375,8 @@ pub async fn app_execute_command_template(
             .find(|tab| tab.id == tab_id)
             .map(|tab| tab.session_type.clone())
     };
-    if session_type.as_deref() != Some("ssh") {
-        return Err(AppError::Command("只有 SSH 会话支持快捷命令".to_string()));
+    if !matches!(session_type.as_deref(), Some("ssh" | "adb")) {
+        return Err(AppError::Command("只有 SSH 或 ADB 会话支持快捷命令".to_string()));
     }
 
     let (rendered_command, append_carriage_return) = prepare_command_template(

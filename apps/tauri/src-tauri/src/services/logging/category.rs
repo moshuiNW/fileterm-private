@@ -52,7 +52,7 @@ impl LogCategory {
             "window" | "fonts" | "panic" => Some(Self::App),
             "workspace" | "renderer" => Some(Self::Workspace),
             "russh" | "russh_sftp" | "connection" | "ssh" | "ssh-probe" | "ssh-interaction"
-            | "ftp" | "telnet" | "serial" | "connection-test" | "worker" => Some(Self::Connection),
+            | "ftp" | "telnet" | "serial" | "adb" | "connection-test" | "worker" => Some(Self::Connection),
             "desktop" | "rdp" | "vnc" => Some(Self::Desktop),
             "terminal" | "local" => Some(Self::Terminal),
             "performance" => Some(Self::Performance),

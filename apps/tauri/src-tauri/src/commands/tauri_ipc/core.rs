@@ -94,6 +94,75 @@ pub async fn app_list_serial_ports() -> Result<Vec<shared::SerialPortListItem>, 
 }
 
 #[tauri::command]
+pub async fn app_list_adb_devices(
+    adb_path: Option<String>,
+) -> Result<Vec<crate::sessions::adb::AdbDeviceInfo>, AppError> {
+    shared::app_list_adb_devices(adb_path).await
+}
+
+#[tauri::command]
+pub async fn app_adb_connect(
+    host: String,
+    port: u16,
+    adb_path: Option<String>,
+) -> Result<crate::sessions::adb::AdbCommandResult, AppError> {
+    shared::app_adb_connect(host, port, adb_path).await
+}
+
+#[tauri::command]
+pub async fn app_adb_disconnect(
+    target: String,
+    adb_path: Option<String>,
+) -> Result<crate::sessions::adb::AdbCommandResult, AppError> {
+    shared::app_adb_disconnect(target, adb_path).await
+}
+
+#[tauri::command]
+pub async fn app_adb_pair(
+    host: String,
+    port: u16,
+    pairing_code: String,
+    adb_path: Option<String>,
+) -> Result<crate::sessions::adb::AdbCommandResult, AppError> {
+    shared::app_adb_pair(host, port, pairing_code, adb_path).await
+}
+
+#[tauri::command]
+pub async fn app_adb_device_info(
+    app: AppHandle,
+    tab_id: String,
+) -> Result<crate::sessions::adb::AdbDeviceDetails, AppError> {
+    shared::app_adb_device_info(crate::runtime_app(&app), tab_id).await
+}
+
+#[tauri::command]
+pub async fn app_adb_install_apk(
+    app: AppHandle,
+    tab_id: String,
+    local_path: String,
+) -> Result<crate::sessions::adb::AdbCommandResult, AppError> {
+    shared::app_adb_install_apk(crate::runtime_app(&app), tab_id, local_path).await
+}
+
+#[tauri::command]
+pub async fn app_adb_screenshot(
+    app: AppHandle,
+    tab_id: String,
+    save_path: Option<String>,
+) -> Result<crate::sessions::adb::AdbCommandResult, AppError> {
+    shared::app_adb_screenshot(crate::runtime_app(&app), tab_id, save_path).await
+}
+
+#[tauri::command]
+pub async fn app_adb_reboot(
+    app: AppHandle,
+    tab_id: String,
+    mode: String,
+) -> Result<crate::sessions::adb::AdbCommandResult, AppError> {
+    shared::app_adb_reboot(crate::runtime_app(&app), tab_id, mode).await
+}
+
+#[tauri::command]
 pub async fn app_serial_control(
     app: AppHandle,
     tab_id: String,

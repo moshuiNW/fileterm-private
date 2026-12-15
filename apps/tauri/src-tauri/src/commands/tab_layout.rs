@@ -189,7 +189,7 @@ pub async fn app_split_tab(
     // 创建新 session（不 touch_profile，分屏不算独立打开）。本地终端复用当前
     // pane 的启动参数及已捕获 CWD，但始终新建 runtime、worker 与 PTY。
     let new_tab_id = match session_type.as_str() {
-        "ssh" => {
+        "ssh" | "adb" => {
             let profiles = read_json_array(&app, "profiles.json")?;
             let profile = profiles
                 .iter()

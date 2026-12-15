@@ -179,6 +179,7 @@ export function FileManager({
   const canUseRemoteFiles = activeSession.connected === true && !activeSession.sftpUnavailableReason
   const remoteFilesUnavailableText = activeSession.sftpUnavailableReason ?? t.remoteDisconnectedDescription
   const isSshSession = activeTab?.sessionType === 'ssh'
+  const isShellSession = isSshSession || activeTab?.sessionType === 'adb'
   const canManageTunnels = activeSession.capabilities?.tunnels === true
   const showRemoteDirectoryLoading = isRemoteDirectoryLoading || activeSession.remoteFilesLoading === true
   const showLocalDirectoryLoading = isLocalDirectoryLoading && !isWorkspaceRefreshing
@@ -760,7 +761,7 @@ export function FileManager({
             canManageTunnels={canManageTunnels}
             canUseRemoteFiles={canUseRemoteFiles}
             clipboardStatusText={clipboardStatusText}
-            isSshSession={isSshSession}
+            isSshSession={isShellSession}
             onChooseUploadFiles={onChooseUploadFiles}
             onDownloadFiles={onDownloadFiles}
             onOpenCommandManager={onOpenCommandManager}
@@ -780,7 +781,7 @@ export function FileManager({
                 <WorkspaceLoadingState className="workspace-loading-state--overlay" />
               ) : null}
             </div>
-          ) : activeView === 'command' && isSshSession ? (
+          ) : activeView === 'command' && isShellSession ? (
             <div className="workspace-view-content">
               <CommandCenter
                 activeTab={activeTab}
@@ -799,7 +800,7 @@ export function FileManager({
                 <WorkspaceLoadingState className="workspace-loading-state--overlay" />
               ) : null}
             </div>
-          ) : activeView === 'tools95' && isSshSession ? null : (
+          ) : activeView === 'tools95' && isShellSession ? null : (
             <FileManagerPanes
               leftPaneMode={filePaneMode}
               treeTabId={activeTab?.id ?? ''}

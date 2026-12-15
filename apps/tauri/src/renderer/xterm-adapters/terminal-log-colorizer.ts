@@ -213,6 +213,56 @@ export function getTerminalLogColorPalette(theme: ITheme | undefined): TerminalL
  * lines can still get semantic colors. Alternate-screen
  * applications (top, vim, less, etc.) are left untouched.
  */
+const VIEWPORT_REPAINT_ESCAPE_RE = /\x1b(?:\[[0-9;?]*[HfAFdJSTu]|[M8c])/
+
+function chunkMayRepaintAboveCursor(data: string | Uint8Array): boolean {
+  if (typeof data === 'string') {
+    if (!data.includes('\x1b')) {
+      return false
+    }
+    return VIEWPORT_REPAINT_ESCAPE_RE.test(data)
+  }
+  for (let i = 0; i < data.length; i += 1) {
+    if (data[i] !== 0x1b) {
+      continue
+    }
+    const next = data[i + 1]
+    if (next === undefined) {
+      return true
+    }
+    if (next === 0x4d || next === 0x38 || next === 0x63) {
+      // ESC M (RI), ESC 8 (DECRC), ESC c (RIS)
+      return true
+    }
+    if (next === 0x5b) {
+      // CSI sequence
+      let j = i + 2
+      while (j < data.length && data[j] >= 0x30 && data[j] <= 0x3f) {
+        j += 1
+      }
+      if (j >= data.length) {
+        return true
+      }
+      const finalByte = data[j]
+      if (
+        finalByte === 0x48 || // H (CUP)
+        finalByte === 0x66 || // f (HVP)
+        finalByte === 0x41 || // A (CUU)
+        finalByte === 0x46 || // F (CPL)
+        finalByte === 0x64 || // d (VPA)
+        finalByte === 0x4a || // J (ED)
+        finalByte === 0x53 || // S (SU)
+        finalByte === 0x54 || // T (SD)
+        finalByte === 0x75    // u (restore cursor)
+      ) {
+        return true
+      }
+      i = j
+    }
+  }
+  return false
+}
+
 export class TerminalLogColorizer implements IDisposable {
   private readonly originalWrite: Terminal['write']
   private readonly originalReset: Terminal['reset']
@@ -281,6 +331,7 @@ export class TerminalLogColorizer implements IDisposable {
 
     const startedInNormalBuffer = this.terminal.buffer.active.type === 'normal'
     const marker = startedInNormalBuffer ? this.terminal.registerMarker(0) : undefined
+    const mayRepaintAboveCursor = startedInNormalBuffer && chunkMayRepaintAboveCursor(data)
     try {
       this.originalWrite(data, () => {
         try {
@@ -288,7 +339,13 @@ export class TerminalLogColorizer implements IDisposable {
           if (!this.disposed && !this.failed && active.type === 'normal') {
             const endY = active.baseY + active.cursorY
             const markerY = marker && !marker.isDisposed ? marker.line : Math.max(0, endY - MAX_RECOLOR_LINES_PER_WRITE)
-            this.recolorRange(markerY, endY, true)
+            if (mayRepaintAboveCursor) {
+              const viewportStart = active.baseY
+              const viewportEnd = active.baseY + Math.max(this.terminal.rows - 1, 0)
+              this.recolorRange(Math.min(markerY, viewportStart), Math.max(endY, viewportEnd), true)
+            } else {
+              this.recolorRange(markerY, endY, true)
+            }
           }
         } catch {
           // Optional colors must never interrupt xterm's parser or retain display credit.

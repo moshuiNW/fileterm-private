@@ -92,7 +92,7 @@ export function useAppDataOperations({
 
   const buildProfilePayload = (requireSaveFields: boolean): CreateProfileInput | null => {
     const normalizedHost = normalizeConnectionHost(form.host)
-    const requiresHost = form.type !== 'serial'
+    const requiresHost = form.type !== 'serial' && (form.type !== 'adb' || form.adbTransport === 'tcpip')
     const requiresRemotePath =
       form.type === 'ftp' || form.type === 'sftp' || (form.type === 'ssh' && form.deviceMode !== 'network-device')
 
@@ -137,7 +137,9 @@ export function useAppDataOperations({
               ? 3389
               : form.type === 'vnc'
                 ? 5900
-                : 22
+                : form.type === 'adb'
+                  ? 5555
+                  : 22
     const sshRouteRule =
       !editingProfileId &&
       form.type === 'ssh' &&

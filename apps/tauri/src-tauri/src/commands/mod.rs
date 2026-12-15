@@ -63,6 +63,7 @@ include!("terminal_input.rs");
 include!("connection_preferences.rs");
 include!("ui_preferences.rs");
 include!("platform_commands.rs");
+include!("adb_commands.rs");
 include!("serial_commands.rs");
 include!("ui_preferences_commands.rs");
 include!("ai_commands.rs");

@@ -1,4 +1,4 @@
-export type SessionType = 'ssh' | 'sftp' | 'ftp' | 'telnet' | 'serial' | 'rdp' | 'vnc'
+export type SessionType = 'ssh' | 'sftp' | 'ftp' | 'telnet' | 'serial' | 'rdp' | 'vnc' | 'adb'
 
 /** Runtime workspace sessions may also be a local shell; connection profiles never are. */
 export type WorkspaceSessionType = SessionType | 'local'
@@ -761,8 +761,61 @@ export type RdpShareStatus = {
   code: number | null
 }
 
+export type AdbTransportMode = 'usb' | 'tcpip'
+export type AdbRebootMode = 'normal' | 'recovery' | 'bootloader' | 'fastboot'
+
+export interface AdbDeviceInfo {
+  serial: string
+  state: string
+  transport: AdbTransportMode
+  model?: string
+  product?: string
+  device?: string
+  transportId?: string
+}
+
+export interface AdbDeviceDetails {
+  serial: string
+  model?: string
+  manufacturer?: string
+  androidVersion?: string
+  sdkVersion?: string
+  abi?: string
+  batteryLevel?: number
+  isRoot?: boolean
+}
+
+export interface AdbCommandResult {
+  ok: boolean
+  stdout: string
+  stderr: string
+  exitCode?: number
+  savedPath?: string
+}
+
+export interface AdbProfile extends BaseProfile {
+  type: 'adb'
+  adbTransport?: AdbTransportMode
+  /** Explicit ADB serial (e.g. 'emulator-5554', USB serial, or '192.168.1.10:5555'). Empty auto-selects when a single device is connected. */
+  adbSerial?: string
+  /** Optional custom path to the `adb` binary; empty uses PATH and common Android SDK platform-tools locations. */
+  adbPath?: string
+  /** Optional shell command passed to `adb shell`; empty opens the default interactive shell. */
+  adbShellCommand?: string
+  /** Run `adb root` before opening the shell session. */
+  adbAutoRoot?: boolean
+  encoding?: string
+  reconnectMode?: 'none' | 'enter' | 'auto'
+  reconnectMaxAttempts?: number
+  reconnectInitialDelayMs?: number
+  reconnectMaxDelayMs?: number
+  sessionLogEnabled?: boolean
+  sessionLogDirectory?: string
+  note?: string
+}
+
 export type ConnectionProfile =
-  SshProfile | SftpProfile | FtpProfile | TelnetProfile | SerialProfile | RemoteDesktopProfile
+  SshProfile | SftpProfile | FtpProfile | TelnetProfile | SerialProfile | RemoteDesktopProfile | AdbProfile
 
 export const isRemoteDesktop = (type: string | undefined): type is 'rdp' | 'vnc' => type === 'rdp' || type === 'vnc'
 
@@ -797,6 +850,16 @@ export const getConnectionCapabilities = (profile: {
       shellIntegration: true,
       fileAccess: true,
       tunnels: true
+    }
+  }
+  if (profile.type === 'adb') {
+    return {
+      terminal: true,
+      files: true,
+      resourceMonitoring: false,
+      shellIntegration: false,
+      fileAccess: false,
+      tunnels: false
     }
   }
   if (profile.type === 'ftp' || profile.type === 'sftp') {
@@ -1604,6 +1667,11 @@ export interface CreateProfileInput {
   suPassword?: string | null
   /** 兼容老服务器：追加 SHA-1 类 MAC/KEX 算法到偏好列表末尾（SHA-2 仍优先） */
   legacyAlgorithms?: boolean
+  adbTransport?: AdbTransportMode
+  adbSerial?: string
+  adbPath?: string
+  adbShellCommand?: string
+  adbAutoRoot?: boolean
   devicePath?: string
   deviceSerialNumber?: string
   deviceVendorId?: number
@@ -3123,6 +3191,14 @@ export interface FileTermDesktopApi {
   openLogsDirectory(): Promise<void>
   writeDiagnosticLog(level: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR', scope: string, message: string): Promise<void>
   listSerialPorts(): Promise<SerialPortInfo[]>
+  listAdbDevices(adbPath?: string): Promise<AdbDeviceInfo[]>
+  adbConnect(host: string, port: number, adbPath?: string): Promise<AdbCommandResult>
+  adbDisconnect(target: string, adbPath?: string): Promise<AdbCommandResult>
+  adbPair(host: string, port: number, pairingCode: string, adbPath?: string): Promise<AdbCommandResult>
+  adbDeviceInfo(tabId: string): Promise<AdbDeviceDetails>
+  adbInstallApk(tabId: string, localPath: string): Promise<AdbCommandResult>
+  adbScreenshot(tabId: string, savePath?: string): Promise<AdbCommandResult>
+  adbReboot(tabId: string, mode: AdbRebootMode): Promise<AdbCommandResult>
   listSshNetworkInterfaces(): Promise<SshNetworkInterfaceInfo[]>
   getSshRoutePolicy(): Promise<SshRoutePolicySnapshot>
   saveSshRoutePolicy(expected: SshRoutePolicy, policy: SshRoutePolicy): Promise<SshRoutePolicySnapshot>
@@ -3501,7 +3577,7 @@ export interface FtpSessionController extends FileSessionController {
 
 export const createTabLayout = (profile: ConnectionProfile): TabLayout => {
   if (isRemoteDesktop(profile.type)) return 'desktop'
-  return profile.type === 'ssh'
+  return profile.type === 'ssh' || profile.type === 'adb'
     ? 'terminal-file'
     : profile.type === 'ftp' || profile.type === 'sftp'
       ? 'file-only'

@@ -159,7 +159,7 @@ pub async fn app_run_command_batch(
             let tab = tabs.iter().find(|tab| {
                 tab.id == target.tab_id
                     && tab.profile_id == target.profile_id
-                    && tab.session_type == "ssh"
+                    && matches!(tab.session_type.as_str(), "ssh" | "adb")
                     && (!tab.is_background || tab.source.is_none())
             });
             let name = tab.map(|tab| tab.title.clone()).unwrap_or_else(|| target.profile_id.clone());

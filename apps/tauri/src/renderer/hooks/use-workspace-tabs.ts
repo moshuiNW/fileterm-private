@@ -476,7 +476,7 @@ export function useWorkspaceTabs({
       orderedTabs.flatMap((entry, index) => {
         if (
           entry.kind !== 'session' ||
-          (entry.tab.sessionType !== 'ssh' && entry.tab.sessionType !== 'local') ||
+          (entry.tab.sessionType !== 'ssh' && entry.tab.sessionType !== 'local' && entry.tab.sessionType !== 'adb') ||
           entry.tab.isBackground
         ) {
           return []
@@ -502,7 +502,7 @@ export function useWorkspaceTabs({
   )
 
   const sessionSendTargets = useMemo<SessionSendTarget[]>(
-    () => terminalSendTargets.filter((target) => target.sessionType === 'ssh'),
+    () => terminalSendTargets.filter((target) => target.sessionType === 'ssh' || target.sessionType === 'adb'),
     [terminalSendTargets]
   )
 

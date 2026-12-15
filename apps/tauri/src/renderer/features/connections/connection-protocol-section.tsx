@@ -81,7 +81,8 @@ export function ConnectionProtocolSection({
     { value: SSH_CONFIG_CONNECTION_TYPE, label: t.sshConfigConnectionType },
     { value: 'sftp', label: 'SFTP' },
     { value: 'ftp', label: 'FTP / FTPS' },
-    { value: 'serial', label: t.serial }
+    { value: 'serial', label: t.serial },
+    { value: 'adb', label: t.adb }
   ]
 
   const otherProtocol = extraOptions.some((option) => option.value === selected)

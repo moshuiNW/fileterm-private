@@ -1,6 +1,7 @@
 import type { ConnectionFormMode, CreateProfileInput, SerialPortInfo, SshConnectionDefaults } from '@fileterm/core'
 import { ConnectionIdentitySection, ConnectionNoteField } from './connection-identity-section'
 import { ConnectionProtocolSection } from './connection-protocol-section'
+import { ConnectionAdbSection } from './connection-adb-section'
 import { ConnectionDesktopSection } from './connection-desktop-section'
 import { ConnectionSshAuthSection } from './connection-ssh-auth-section'
 import { ConnectionSshGeneralSection } from './connection-ssh-general-section'
@@ -72,37 +73,43 @@ export function ConnectionSshSection({
         editingType={editingType}
         protocolDrafts={protocolDrafts}
       >
-        <ConnectionSshGeneralSection
-          connectionDefaults={connectionDefaults}
-          form={form}
-          isMacOs={isMacOs}
-          isLoadingSerialPorts={isLoadingSerialPorts}
-          isNetworkDevice={isNetworkDevice}
-          serialDevicePathPlaceholder={serialDevicePathPlaceholder}
-          serialPortLoadError={serialPortLoadError}
-          serialPortOptions={serialPortOptions}
-          serialPorts={serialPorts}
-          showsNetworkDeviceVendor={showsNetworkDeviceVendor}
-          supportsBuiltInRs485={supportsBuiltInRs485}
-          supportsExtendedParity={supportsExtendedParity}
-          refreshSerialPorts={refreshSerialPorts}
-          setForm={setForm}
-        />
-        {form.type === 'rdp' || form.type === 'vnc' ? (
-          <ConnectionDesktopSection form={form} setForm={setForm} hasSavedPassword={Boolean(hasSavedPassword)} />
+        {form.type === 'adb' ? (
+          <ConnectionAdbSection form={form} setForm={setForm} />
         ) : (
-          <ConnectionSshAuthSection
-            connectionDefaults={connectionDefaults}
-            form={form}
-            hasSavedPassword={hasSavedPassword}
-            hasSavedOtpSecret={hasSavedOtpSecret}
-            hasSavedSuPassword={hasSavedSuPassword}
-            hasSavedSudoPassword={hasSavedSudoPassword}
-            isNetworkDevice={isNetworkDevice}
-            mode={mode}
-            onClearHostFingerprint={onClearHostFingerprint}
-            setForm={setForm}
-          />
+          <>
+            <ConnectionSshGeneralSection
+              connectionDefaults={connectionDefaults}
+              form={form}
+              isMacOs={isMacOs}
+              isLoadingSerialPorts={isLoadingSerialPorts}
+              isNetworkDevice={isNetworkDevice}
+              serialDevicePathPlaceholder={serialDevicePathPlaceholder}
+              serialPortLoadError={serialPortLoadError}
+              serialPortOptions={serialPortOptions}
+              serialPorts={serialPorts}
+              showsNetworkDeviceVendor={showsNetworkDeviceVendor}
+              supportsBuiltInRs485={supportsBuiltInRs485}
+              supportsExtendedParity={supportsExtendedParity}
+              refreshSerialPorts={refreshSerialPorts}
+              setForm={setForm}
+            />
+            {form.type === 'rdp' || form.type === 'vnc' ? (
+              <ConnectionDesktopSection form={form} setForm={setForm} hasSavedPassword={Boolean(hasSavedPassword)} />
+            ) : (
+              <ConnectionSshAuthSection
+                connectionDefaults={connectionDefaults}
+                form={form}
+                hasSavedPassword={hasSavedPassword}
+                hasSavedOtpSecret={hasSavedOtpSecret}
+                hasSavedSuPassword={hasSavedSuPassword}
+                hasSavedSudoPassword={hasSavedSudoPassword}
+                isNetworkDevice={isNetworkDevice}
+                mode={mode}
+                onClearHostFingerprint={onClearHostFingerprint}
+                setForm={setForm}
+              />
+            )}
+          </>
         )}
       </ConnectionProtocolSection>
       <ConnectionNoteField form={form} setForm={setForm} />

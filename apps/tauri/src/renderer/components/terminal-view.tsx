@@ -3,6 +3,7 @@ import { formatMessage, t } from '../i18n'
 import '@xterm/xterm/css/xterm.css'
 import '../xterm-adapters/xterm-compat.css'
 import { VerticalScrollbar } from '../features/common/vertical-scrollbar'
+import { AdbToolbar } from '../features/adb/adb-toolbar'
 import { SerialToolbar } from '../features/serial/serial-toolbar'
 import { TerminalCompletionPopup } from '../features/terminal/autocomplete/terminal-completion-popup'
 import { TerminalContextMenu } from './terminal-context-menu'
@@ -62,11 +63,12 @@ export const TerminalView = memo(function TerminalView(props: TerminalViewProps)
 
   return (
     <div
-      className={`terminal-view ${sessionType === 'serial' ? 'terminal-view--serial' : ''}`}
+      className={`terminal-view ${sessionType === 'serial' ? 'terminal-view--serial' : sessionType === 'adb' ? 'terminal-view--adb' : ''}`}
       onFocusCapture={onActivate}
       onMouseDown={onActivate}
     >
       {sessionType === 'serial' ? <SerialToolbar connected={connected} profileId={profileId} tabId={tabId} /> : null}
+      {sessionType === 'adb' ? <AdbToolbar connected={connected} tabId={tabId} /> : null}
       <div className="terminal-host">
         <div className="terminal-inner" ref={hostRef} />
       </div>

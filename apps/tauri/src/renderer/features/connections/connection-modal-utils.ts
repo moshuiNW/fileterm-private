@@ -44,7 +44,8 @@ export function changeConnectionProtocol(
     telnet: 23,
     serial: 0,
     rdp: 3389,
-    vnc: 5900
+    vnc: 5900,
+    adb: 5555
   }
   return {
     ...prev,
@@ -114,7 +115,11 @@ export function changeConnectionProtocol(
           ? prev.type === 'ftp'
             ? prev.remotePath || '/'
             : '/'
-          : '',
+          : nextType === 'adb'
+            ? prev.type === 'adb'
+              ? prev.remotePath || '/sdcard'
+              : '/sdcard'
+            : '',
     ...(nextType === 'sftp'
       ? {
           jumpProfileId: undefined,

@@ -429,7 +429,7 @@ fn create_tab_layout(profile: &serde_json::Value) -> String {
         {
             "terminal-only".to_string()
         }
-        "ssh" => "terminal-file".to_string(),
+        "ssh" | "adb" => "terminal-file".to_string(),
         "ftp" | "sftp" => "file-only".to_string(),
         "rdp" | "vnc" => "desktop".to_string(),
         _ => "terminal-only".to_string(),
@@ -454,6 +454,13 @@ fn start_session_worker(
         }
         "sftp" => crate::sessions::ssh::start_sftp_worker(tab_id, profile, receiver, app, cancellation),
         "telnet" => crate::sessions::telnet::start_telnet_worker(
+            tab_id,
+            profile,
+            receiver,
+            app,
+            cancellation,
+        ),
+        "adb" => crate::sessions::adb::start_adb_worker(
             tab_id,
             profile,
             receiver,

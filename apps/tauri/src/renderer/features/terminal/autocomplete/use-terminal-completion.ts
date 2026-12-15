@@ -65,7 +65,7 @@ export function useTerminalCompletion({
   useEffect(() => {
     const terminal = terminalRef.current
     const api = window.fileterm
-    if (!terminal || !api || sessionType !== 'ssh' || !available || blocked) {
+    if (!terminal || !api || (sessionType !== 'ssh' && sessionType !== 'adb') || !available || blocked) {
       setPopup(null)
       return
     }
@@ -285,8 +285,10 @@ export function useTerminalCompletion({
     }
     const applyProfile = (profile: ConnectionProfile | undefined) => {
       const next =
-        profile?.type === 'ssh' &&
-        (profile.connectionOverrides?.terminalCommandCompletion ?? profile.terminalCommandCompletion ?? true)
+        profile?.type === 'adb'
+          ? true
+          : profile?.type === 'ssh' &&
+            (profile.connectionOverrides?.terminalCommandCompletion ?? profile.terminalCommandCompletion ?? true)
       if (next !== enabled) {
         enabled = next
         if (!enabled) reset()

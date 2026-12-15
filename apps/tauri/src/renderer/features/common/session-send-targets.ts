@@ -8,7 +8,7 @@ export type SessionSendTarget = {
   title: string
   label: string
   isCurrent: boolean
-  sessionType?: 'ssh' | 'local'
+  sessionType?: 'ssh' | 'local' | 'adb'
 }
 
 export function summarizeSendTarget(
@@ -44,7 +44,7 @@ export function resolveSelectedTabIds(
   }
 
   if (scope === 'current') {
-    return activeTab && activeTab.sessionType === 'ssh' ? [activeTab.id] : []
+    return activeTab && (activeTab.sessionType === 'ssh' || activeTab.sessionType === 'adb') ? [activeTab.id] : []
   }
 
   if (scope === 'all-ssh') {

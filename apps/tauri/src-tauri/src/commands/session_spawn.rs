@@ -54,6 +54,7 @@ async fn spawn_session_for_profile(
         .get("host")
         .and_then(|h| h.as_str())
         .filter(|value| !value.trim().is_empty())
+        .or_else(|| profile.get("adbSerial").and_then(Value::as_str).filter(|v| !v.trim().is_empty()))
         .or_else(|| profile.get("devicePath").and_then(Value::as_str))
         .unwrap_or("127.0.0.1");
     let port = match profile_type {
@@ -65,6 +66,11 @@ async fn spawn_session_for_profile(
         "vnc" => crate::sessions::reconnect::port_from_profile(profile, 5900, "VNC").map_err(AppError::Command)?,
         "telnet" => crate::sessions::reconnect::port_from_profile(profile, 23, "Telnet")
             .map_err(AppError::Command)?,
+        "adb" => profile
+            .get("port")
+            .and_then(Value::as_u64)
+            .and_then(|port| u16::try_from(port).ok())
+            .unwrap_or(5555),
         // Serial profiles do not use the network port field. Keep the legacy
         // snapshot value for display without allowing it to affect opening.
         _ => profile
@@ -481,7 +487,7 @@ async fn start_local_terminal_for_tab(
 }
 
 fn supports_split_panes(session_type: &str) -> bool {
-    matches!(session_type, "ssh" | "local")
+    matches!(session_type, "ssh" | "local" | "adb")
 }
 
 /// Atomically attach a newly created session to the current pane tree.

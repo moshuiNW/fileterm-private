@@ -25,7 +25,7 @@ pub(crate) async fn send_terminal_input(
             let tabs = state.tabs.read().await;
             let revisions = state.ai_session_revisions.read().await;
             let connected = tabs.iter().any(|tab| {
-                tab.id == tab_id && tab.status.is_connected() && tab.session_type == "ssh"
+                tab.id == tab_id && tab.status.is_connected() && matches!(tab.session_type.as_str(), "ssh" | "adb")
             });
             if !connected || revisions.get(tab_id).map(u64::to_string).as_deref() != Some(revision)
             {

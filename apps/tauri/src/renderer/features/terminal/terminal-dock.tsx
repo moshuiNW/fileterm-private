@@ -364,12 +364,13 @@ export function TerminalDock({
     })
   }
 
-  const canSend = connected && activeTab.sessionType === 'ssh' && command.trim().length > 0
+  const isInteractiveRemote = activeTab.sessionType === 'ssh' || activeTab.sessionType === 'adb'
+  const canSend = connected && isInteractiveRemote && command.trim().length > 0
   const activeTargetSummary = summarizeSendTarget(sendScope, selectedTabIds, sendTargets, t.commandSendCurrent)
 
   const sendCommand = async (nextCommand: string, scopeOverride?: SendScope): Promise<boolean> => {
     const trimmed = nextCommand.trim()
-    if (!trimmed || activeTab.sessionType !== 'ssh' || !connected) {
+    if (!trimmed || !isInteractiveRemote || !connected) {
       return false
     }
 
@@ -619,7 +620,7 @@ export function TerminalDock({
         <label className="terminal-dock-input-shell">
           <textarea
             ref={inputRef}
-            disabled={activeTab.sessionType !== 'ssh' || isConnecting}
+            disabled={!isInteractiveRemote || isConnecting}
             rows={1}
             aria-label={placeholderText}
             title={placeholderText}

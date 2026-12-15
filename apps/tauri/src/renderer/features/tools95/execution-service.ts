@@ -32,7 +32,7 @@ const activeRuns = new Set<string>()
 
 export function resolveExecutionTargets(context: ExecutionContext, scope: SendScope, selected: string[]) {
   const { activeTab, connected, sendTargets = [] } = context
-  if (activeTab?.sessionType !== 'ssh' && activeTab?.sessionType !== 'local') return []
+  if (activeTab?.sessionType !== 'ssh' && activeTab?.sessionType !== 'local' && activeTab?.sessionType !== 'adb') return []
   const available = new Set(sendTargets.map((target) => target.tabId))
   if (scope === 'current') return connected && !activeTab.isBackground ? [activeTab.id] : []
   if (scope === 'all-ssh') {
@@ -146,10 +146,10 @@ export async function executeStep(input: {
     const beforeSnapshot = await assertConnected()
     const isSshTarget = (id: string) => {
       const target = context.sendTargets?.find((item) => item.tabId === id)
-      if (target?.sessionType) return target.sessionType === 'ssh'
+      if (target?.sessionType) return target.sessionType === 'ssh' || target.sessionType === 'adb'
       const tab = beforeSnapshot.tabs?.find((item) => item.id === id)
-      if (tab?.sessionType) return tab.sessionType === 'ssh'
-      if (context.activeTab?.id === id) return context.activeTab.sessionType === 'ssh'
+      if (tab?.sessionType) return tab.sessionType === 'ssh' || tab.sessionType === 'adb'
+      if (context.activeTab?.id === id) return context.activeTab.sessionType === 'ssh' || context.activeTab.sessionType === 'adb'
       return true
     }
     const sshIds = ids.filter(isSshTarget)
