@@ -6,6 +6,9 @@ dist/
 apps/tauri/dist/
 /apps/tauri/build/
 release/
+!release/
+!release/windows/
+release/windows/FileTerm_*_portable/
 apps/tauri/release/
 apps/tauri/src-tauri/target/
 vendor/russh/target

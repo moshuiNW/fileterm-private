@@ -62,7 +62,8 @@ export function AiCopilotPanel({
   onResizeStart?: () => void
 }) {
   const isTerminalTarget =
-    (activeTab?.sessionType === 'ssh' || activeTab?.sessionType === 'local' || activeTab?.sessionType === 'adb') && activeSession?.connected === true
+    (activeTab?.sessionType === 'ssh' || activeTab?.sessionType === 'local' || activeTab?.sessionType === 'adb') &&
+    activeSession?.connected === true
   const [draft, setDraft] = useState('')
   const [referenceTerminal, setReferenceTerminal] = useState(false)
   const [isAutoModeConfirmOpen, setIsAutoModeConfirmOpen] = useState(false)

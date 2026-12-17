@@ -53,7 +53,9 @@ export function ExecutionControls({
   const hasSshTarget = ids.some((id) => {
     const target = targets.find((item) => item.tabId === id)
     if (target?.sessionType) return target.sessionType === 'ssh' || target.sessionType === 'adb'
-    return context.activeTab?.id === id ? (context.activeTab.sessionType === 'ssh' || context.activeTab.sessionType === 'adb') : true
+    return context.activeTab?.id === id
+      ? context.activeTab.sessionType === 'ssh' || context.activeTab.sessionType === 'adb'
+      : true
   })
   const hasLocalTarget = ids.some((id) => {
     const target = targets.find((item) => item.tabId === id)

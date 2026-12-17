@@ -103,7 +103,10 @@ export function ConnectionModal({
   const supportsNetwork =
     graphical || form.type === 'ssh' || form.type === 'sftp' || form.type === 'telnet' || form.type === 'ftp'
   const supportsFilePaneMode =
-    form.type === 'ftp' || form.type === 'sftp' || form.type === 'adb' || (form.type === 'ssh' && form.deviceMode !== 'network-device')
+    form.type === 'ftp' ||
+    form.type === 'sftp' ||
+    form.type === 'adb' ||
+    (form.type === 'ssh' && form.deviceMode !== 'network-device')
   const supportsTerminal = !graphical && form.type !== 'ftp' && form.type !== 'sftp'
   const supportsSessionLogs = supportsTerminal
   const supportsAdvanced = form.type === 'ssh' || form.type === 'ftp' || form.type === 'sftp' || form.type === 'rdp'

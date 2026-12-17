@@ -241,22 +241,19 @@ export function createSharedDesktopApi(
     writeDiagnosticLog: (level: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR', scope: string, message: string) =>
       invoke<void>('app_write_diagnostic_log', { level, scope, message }),
     listSerialPorts: () => invoke<SerialPortInfo[]>('app_list_serial_ports'),
-    listAdbDevices: (adbPath?: string) =>
-      invoke<AdbDeviceInfo[]>('app_list_adb_devices', { adbPath: adbPath ?? null }),
+    listAdbDevices: (adbPath?: string) => invoke<AdbDeviceInfo[]>('app_list_adb_devices', { adbPath: adbPath ?? null }),
     adbConnect: (host: string, port: number, adbPath?: string) =>
       invoke<AdbCommandResult>('app_adb_connect', { host, port, adbPath: adbPath ?? null }),
     adbDisconnect: (target: string, adbPath?: string) =>
       invoke<AdbCommandResult>('app_adb_disconnect', { target, adbPath: adbPath ?? null }),
     adbPair: (host: string, port: number, pairingCode: string, adbPath?: string) =>
       invoke<AdbCommandResult>('app_adb_pair', { host, port, pairingCode, adbPath: adbPath ?? null }),
-    adbDeviceInfo: (tabId: string) =>
-      invoke<AdbDeviceDetails>('app_adb_device_info', { tabId }),
+    adbDeviceInfo: (tabId: string) => invoke<AdbDeviceDetails>('app_adb_device_info', { tabId }),
     adbInstallApk: (tabId: string, localPath: string) =>
       invoke<AdbCommandResult>('app_adb_install_apk', { tabId, localPath }),
     adbScreenshot: (tabId: string, savePath?: string) =>
       invoke<AdbCommandResult>('app_adb_screenshot', { tabId, savePath: savePath ?? null }),
-    adbReboot: (tabId: string, mode: AdbRebootMode) =>
-      invoke<AdbCommandResult>('app_adb_reboot', { tabId, mode }),
+    adbReboot: (tabId: string, mode: AdbRebootMode) => invoke<AdbCommandResult>('app_adb_reboot', { tabId, mode }),
     listSshNetworkInterfaces: () => invoke<SshNetworkInterfaceInfo[]>('app_list_ssh_network_interfaces'),
     getSshRoutePolicy: () => invoke<SshRoutePolicySnapshot>('app_get_ssh_route_policy'),
     saveSshRoutePolicy: (expected, policy) =>

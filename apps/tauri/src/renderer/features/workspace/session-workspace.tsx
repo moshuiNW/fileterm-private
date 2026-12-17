@@ -235,7 +235,11 @@ export function SessionWorkspace({
   const appliedWorkspaceFocusMode = useRef<boolean | null>(null)
   const isFilePanelEffectivelyCollapsed = isFilePanelCollapsed && !isFileOnly
   const effectiveFilePanelHeight = isFilePanelEffectivelyCollapsed ? 0 : filePanelHeight
-  const notes = activeView === 'tools95' && (activeTab.sessionType === 'ssh' || activeTab.sessionType === 'adb') && !isFileOnly && !isTerminalOnly
+  const notes =
+    activeView === 'tools95' &&
+    (activeTab.sessionType === 'ssh' || activeTab.sessionType === 'adb') &&
+    !isFileOnly &&
+    !isTerminalOnly
   const notesLayout = useNotesLayout()
   const clampFilePanelHeight = (workspaceHeight: number, nextHeight: number, allowSnapPastRatioLimit = false) => {
     const minHeight = 25 // Allow it to shrink to just the tabs row height

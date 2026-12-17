@@ -37,3 +37,6 @@ PKGBUILD text eol=lf
 *.woff binary
 *.woff2 binary
 *.zip binary
+
+# Track the locally built Windows portable package with Git LFS.
+release/windows/*.zip filter=lfs diff=lfs merge=lfs -text

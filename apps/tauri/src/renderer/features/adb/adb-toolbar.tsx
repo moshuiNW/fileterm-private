@@ -5,13 +5,7 @@ import { ConfirmActionDialog } from '../common/confirm-action-dialog'
 import { t } from '../../i18n'
 import './adb-toolbar.css'
 
-export function AdbToolbar({
-  tabId,
-  connected
-}: {
-  tabId: string
-  connected: boolean
-}) {
+export function AdbToolbar({ tabId, connected }: { tabId: string; connected: boolean }) {
   const [details, setDetails] = useState<AdbDeviceDetails | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string } | null>(null)
@@ -102,9 +96,7 @@ export function AdbToolbar({
         <span className="adb-toolbar__badge">
           <AppIcon name="terminal" size={12} /> {details?.model || details?.serial || 'ADB'}
         </span>
-        {details?.androidVersion ? (
-          <span className="adb-toolbar__pill">Android {details.androidVersion}</span>
-        ) : null}
+        {details?.androidVersion ? <span className="adb-toolbar__pill">Android {details.androidVersion}</span> : null}
         {typeof details?.batteryLevel === 'number' ? (
           <span className="adb-toolbar__pill">
             {t.adbBattery} {details.batteryLevel}%

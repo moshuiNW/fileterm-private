@@ -318,7 +318,10 @@ export function useWorkspaceTabs({
     void uiStateApi.setUiStateItem(
       MAIN_TAB_UI_STATE_KEY,
       JSON.stringify({
-        localTabs,
+        // PIDs are only meaningful for the current session.
+        localTabs: localTabs.map((tab) =>
+          tab.kind === 'system' && tab.processRequest ? { ...tab, processRequest: undefined } : tab
+        ),
         activeLocalTabId,
         nextHomeTabNumber,
         tabOrder,
@@ -702,6 +705,7 @@ export function useWorkspaceTabs({
     handleTabContextAction,
     openSystemInfo,
     openNetworkConnections,
+    openProcesses,
     openFileTransfers,
     openTabContextMenu,
     closeTabContextMenu,
@@ -798,6 +802,7 @@ export function useWorkspaceTabs({
     addHomeTab,
     openSystemInfo,
     openNetworkConnections,
+    openProcesses,
     openFileTransfers,
     closeHomeTab,
     closeActiveWorkspaceItem,

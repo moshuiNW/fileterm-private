@@ -213,6 +213,8 @@ export function getTerminalLogColorPalette(theme: ITheme | undefined): TerminalL
  * lines can still get semantic colors. Alternate-screen
  * applications (top, vim, less, etc.) are left untouched.
  */
+// ESC is intentional: xterm has already consumed the leading escape in cell paths.
+// eslint-disable-next-line no-control-regex
 const VIEWPORT_REPAINT_ESCAPE_RE = /\x1b(?:\[[0-9;?]*[HfAFdJSTu]|[M8c])/
 
 function chunkMayRepaintAboveCursor(data: string | Uint8Array): boolean {
@@ -253,7 +255,7 @@ function chunkMayRepaintAboveCursor(data: string | Uint8Array): boolean {
         finalByte === 0x4a || // J (ED)
         finalByte === 0x53 || // S (SU)
         finalByte === 0x54 || // T (SD)
-        finalByte === 0x75    // u (restore cursor)
+        finalByte === 0x75 // u (restore cursor)
       ) {
         return true
       }

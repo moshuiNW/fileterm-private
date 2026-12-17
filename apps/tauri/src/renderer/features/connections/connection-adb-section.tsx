@@ -8,13 +8,7 @@ import { StableButtonContent } from '../common/stable-button-content'
 import { t } from '../../i18n'
 import type { ConnectionFormSetter } from './connection-modal-utils'
 
-export function ConnectionAdbSection({
-  form,
-  setForm
-}: {
-  form: CreateProfileInput
-  setForm: ConnectionFormSetter
-}) {
+export function ConnectionAdbSection({ form, setForm }: { form: CreateProfileInput; setForm: ConnectionFormSetter }) {
   const [devices, setDevices] = useState<AdbDeviceInfo[]>([])
   const [loadingDevices, setLoadingDevices] = useState(false)
   const [deviceError, setDeviceError] = useState<string | null>(null)
@@ -229,9 +223,7 @@ export function ConnectionAdbSection({
       ) : null}
 
       {actionStatus ? (
-        <div
-          className={`span-2 ssh-field-hint${actionStatus.tone === 'error' ? ' serial-port-picker__error' : ''}`}
-        >
+        <div className={`span-2 ssh-field-hint${actionStatus.tone === 'error' ? ' serial-port-picker__error' : ''}`}>
           {actionStatus.message}
         </div>
       ) : null}
