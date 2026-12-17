@@ -9,6 +9,7 @@ release/
 !release/
 !release/windows/
 release/windows/FileTerm_*_portable/
+release/windows/*-portable/
 apps/tauri/release/
 apps/tauri/src-tauri/target/
 vendor/russh/target
