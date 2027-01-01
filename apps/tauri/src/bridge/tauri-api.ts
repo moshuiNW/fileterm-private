@@ -33,8 +33,8 @@ import type {
 } from '@fileterm/core'
 import { APP_EVENT, dispatchAppEvent } from '../renderer/lib/app-events'
 
-export const exportTools95Config = (configJson: string) =>
-  invoke<string | null>('app_export_tools95_config', { configJson })
+export const exportTools95Config = (configJson: string, toolsetName?: string) =>
+  invoke<string | null>('app_export_tools95_config', { configJson, toolsetName })
 
 let latestNativeDropPaths: string[] = []
 let latestNativeDropAt = 0

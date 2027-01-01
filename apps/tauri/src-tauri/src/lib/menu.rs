@@ -54,8 +54,8 @@ fn tray_menu_labels(is_english: bool) -> [&'static str; 5] {
         localized(is_english, "Show Main Window", "显示主窗口"),
         localized(is_english, "Connection Manager", "连接管理器"),
         localized(is_english, "Command Manager", "命令管理器"),
-        localized(is_english, "Quit FileTerm", "退出 FileTerm"),
-        localized(is_english, "Force Quit FileTerm", "强制退出 FileTerm"),
+        localized(is_english, "Quit InkPier", "退出墨栈终端"),
+        localized(is_english, "Force Quit InkPier", "强制退出墨栈终端"),
     ]
 }
 
@@ -146,7 +146,7 @@ fn build_application_menu(app: &AppHandle<Wry>, is_english: bool) -> Result<Menu
     let file_submenu_builder = file_submenu_builder.separator().item(
         &MenuItemBuilder::with_id(
             "quit",
-            localized(is_english, "Exit FileTerm", "退出 FileTerm"),
+            localized(is_english, "Exit InkPier", "退出墨栈终端"),
         )
         .accelerator(quit_accelerator)
         .build(app)
@@ -400,7 +400,7 @@ fn build_application_menu(app: &AppHandle<Wry>, is_english: bool) -> Result<Menu
     let menu_builder = {
         let about = MenuItemBuilder::with_id(
             "about",
-            localized(is_english, "About FileTerm", "关于 FileTerm"),
+            localized(is_english, "About InkPier", "关于墨栈终端"),
         )
         .build(app)
         .map_err(|error| AppError::Window(error.to_string()))?;
@@ -409,7 +409,7 @@ fn build_application_menu(app: &AppHandle<Wry>, is_english: bool) -> Result<Menu
                 .map_err(|error| AppError::Window(error.to_string()))?;
         let hide = PredefinedMenuItem::hide(
             app,
-            Some(localized(is_english, "Hide FileTerm", "隐藏 FileTerm")),
+            Some(localized(is_english, "Hide InkPier", "隐藏墨栈终端")),
         )
         .map_err(|error| AppError::Window(error.to_string()))?;
         let hide_others = PredefinedMenuItem::hide_others(
@@ -424,12 +424,12 @@ fn build_application_menu(app: &AppHandle<Wry>, is_english: bool) -> Result<Menu
         // of using the predefined item, which would terminate immediately.
         let quit = MenuItemBuilder::with_id(
             "quit",
-            localized(is_english, "Quit FileTerm", "退出 FileTerm"),
+            localized(is_english, "Quit InkPier", "退出墨栈终端"),
         )
         .accelerator(quit_accelerator)
         .build(app)
         .map_err(|error| AppError::Window(error.to_string()))?;
-        let app_submenu = SubmenuBuilder::new(app, "FileTerm")
+        let app_submenu = SubmenuBuilder::new(app, "InkPier")
             .item(&about)
             .separator()
             .item(&services)

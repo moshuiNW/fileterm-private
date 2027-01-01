@@ -20,6 +20,7 @@ pub fn app_get_ui_preferences(app: AppHandle) -> Result<UiPreferences, AppError>
             theme_config: default_theme_config(),
             custom_themes: Vec::new(),
             auto_check_updates: default_auto_check_updates(),
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             show_macos_menu_bar_icon: default_show_macos_menu_bar_icon(),
             app_icon: default_app_icon(),
             update_channel: default_update_channel(),
@@ -65,6 +66,7 @@ pub fn app_set_ui_preferences(
     let path = crate::storage::state_path(&app)?;
     let mut preferences = app_get_ui_preferences(app.clone())?;
     let previous_locale = preferences.locale.clone();
+    let previous_update_channel = preferences.update_channel.clone();
     let previous_terminal_zoom_locked = preferences.terminal_zoom_locked;
     let previous_ui_zoom_locked = preferences.ui_zoom_locked;
     #[cfg(all(feature = "desktop", target_os = "macos"))]
@@ -259,6 +261,12 @@ pub fn app_set_ui_preferences(
     let content = serde_json::to_string_pretty(&preferences)
         .map_err(|error| AppError::Serialization(error.to_string()))?;
     std::fs::write(path, content).map_err(|error| AppError::Storage(error.to_string()))?;
+    if previous_update_channel != preferences.update_channel {
+        let update_app = app.clone();
+        crate::runtime::spawn(async move {
+            crate::services::updates::reset_changed_channel(&update_app).await;
+        });
+    }
     crate::services::logging::set_preferences(
         preferences.basic_logging_enabled,
         preferences.diagnostic_log_categories.clone(),

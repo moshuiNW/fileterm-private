@@ -113,7 +113,7 @@ pub(super) async fn acquire(app: AppHandle) -> Option<Arc<Lease>> {
                 .idle(true)
                 .display(false)
                 .sleep(false)
-                .app_name("FileTerm")
+                .app_name("InkPier")
                 .app_reverse_domain("com.fileterm.desktop")
                 .reason("FileTerm file transfer in progress")
                 .create()

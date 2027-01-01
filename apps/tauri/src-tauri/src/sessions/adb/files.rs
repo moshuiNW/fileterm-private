@@ -490,27 +490,31 @@ async fn run_cancellable_adb_command(
     Ok(())
 }
 
-pub async fn upload_local_file(
+struct AdbUploadSource<'a> {
+    path: &'a str,
+    size: u64,
+}
+
+async fn upload_local_file(
     app: &AppHandle,
     binary: &str,
     serial: &str,
-    local_path: &str,
-    source_size: u64,
+    source: AdbUploadSource<'_>,
     remote_path: &str,
     transfer_id: &str,
     cancel: CancellationToken,
 ) -> Result<(), String> {
     let norm = normalize_adb_remote_path(remote_path);
-    crate::services::transfers::report_progress(app, transfer_id, 0, source_size).await;
+    crate::services::transfers::report_progress(app, transfer_id, 0, source.size).await;
     let mut cmd = new_adb_command(binary);
     cmd.arg("-s")
         .arg(serial)
         .arg("push")
-        .arg(local_path)
+        .arg(source.path)
         .arg(&norm);
     run_cancellable_adb_command(&mut cmd, cancel, "adb push").await?;
 
-    crate::services::transfers::report_progress(app, transfer_id, source_size, source_size).await;
+    crate::services::transfers::report_progress(app, transfer_id, source.size, source.size).await;
     Ok(())
 }
 

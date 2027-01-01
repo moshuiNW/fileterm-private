@@ -13,6 +13,12 @@ permissions:
 jobs:
   validate-release-tag:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      # This distribution uploads a locally verified Windows portable build.
+      # Keep the inherited signed desktop and registry jobs off for its tags.
+      full_release: ${{ github.repository != 'moshuiNW/fileterm-private' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -40,9 +46,21 @@ jobs:
 
           echo "Validated release tag on branch: $(printf '%s\n' "${release_branches}" | head -n 1)"
 
+      - name: Verify portable release version and snapshot
+        if: github.event_name == 'push' && github.repository == 'moshuiNW/fileterm-private'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/remotes/origin/release/$version")"
+          test -s "docs/release-notes/release-notes-$version.md"
+          node scripts/sync-version-from-root.mjs
+          git diff --exit-code
+
   docker-web-publish:
     needs: validate-release-tag
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: needs.validate-release-tag.outputs.full_release == 'true' && github.event_name == 'push' && github.ref_type == 'tag'
     uses: ./.github/workflows/docker-web-publish.yml
     permissions:
       contents: read
@@ -52,6 +70,7 @@ jobs:
 
   build-macos-arm64:
     needs: validate-release-tag
+    if: needs.validate-release-tag.outputs.full_release == 'true'
     runs-on: macos-26
     env:
       TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
@@ -108,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle_dir="apps/tauri/src-tauri/target/aarch64-apple-darwin/release/bundle"
-          source_file="$bundle_dir/macos/FileTerm.app.tar.gz"
+          source_file="$bundle_dir/macos/InkPier.app.tar.gz"
           test -s "$source_file.sig"
           mv "$source_file" "$bundle_dir/dmg/FileTerm-${GITHUB_REF_NAME#v}-macos-arm64.app.tar.gz"
           mv "$source_file.sig" "$bundle_dir/dmg/FileTerm-${GITHUB_REF_NAME#v}-macos-arm64.app.tar.gz.sig"
@@ -133,6 +152,7 @@ jobs:
 
   build-macos-x64:
     needs: validate-release-tag
+    if: needs.validate-release-tag.outputs.full_release == 'true'
     runs-on: macos-26-intel
     env:
       TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
@@ -189,7 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle_dir="apps/tauri/src-tauri/target/x86_64-apple-darwin/release/bundle"
-          source_file="$bundle_dir/macos/FileTerm.app.tar.gz"
+          source_file="$bundle_dir/macos/InkPier.app.tar.gz"
           test -s "$source_file.sig"
           mv "$source_file" "$bundle_dir/dmg/FileTerm-${GITHUB_REF_NAME#v}-macos-x64.app.tar.gz"
           mv "$source_file.sig" "$bundle_dir/dmg/FileTerm-${GITHUB_REF_NAME#v}-macos-x64.app.tar.gz.sig"
@@ -214,6 +234,7 @@ jobs:
 
   build-windows:
     needs: validate-release-tag
+    if: needs.validate-release-tag.outputs.full_release == 'true'
     strategy:
       matrix:
         include:
@@ -340,6 +361,7 @@ jobs:
 
   build-linux:
     needs: validate-release-tag
+    if: needs.validate-release-tag.outputs.full_release == 'true'
     env:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -550,7 +572,7 @@ jobs:
         build-arch-packages,
         docker-web-publish
       ]
-    if: startsWith(github.ref, 'refs/tags/')
+    if: needs.validate-release-tag.outputs.full_release == 'true' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

@@ -385,7 +385,7 @@ fn resolve_fileterm_executable_path() -> Result<std::path::PathBuf, AppError> {
     #[cfg(target_os = "macos")]
     {
         let standard_app =
-            std::path::PathBuf::from("/Applications/FileTerm.app/Contents/MacOS/fileterm");
+            std::path::PathBuf::from("/Applications/InkPier.app/Contents/MacOS/fileterm");
         if standard_app.exists() {
             if let Ok(current) = std::env::current_exe() {
                 let current_str = current.to_string_lossy();
@@ -402,7 +402,7 @@ fn resolve_fileterm_executable_path() -> Result<std::path::PathBuf, AppError> {
     }
 
     std::env::current_exe().map_err(|error| {
-        AppError::Command(format!("Unable to locate the FileTerm executable: {error}"))
+        AppError::Command(format!("Unable to locate the InkPier executable: {error}"))
     })
 }
 

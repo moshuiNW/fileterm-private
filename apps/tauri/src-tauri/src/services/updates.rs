@@ -7,8 +7,6 @@
 //! and RPM packages use signed, format-specific updates; other builds open Releases.
 
 use crate::runtime::AppHandle;
-use semver::Version;
-use serde::Deserialize;
 
 use crate::AppError;
 
@@ -21,14 +19,10 @@ mod macos;
 #[cfg(all(feature = "desktop", any(target_os = "linux", all(test, unix))))]
 mod linux;
 
-const RELEASES_API: &str = "https://api.github.com/repos/St0ff3l/fileterm/releases?per_page=100";
-const LATEST_RELEASE_PAGE: &str = "https://github.com/St0ff3l/fileterm/releases/latest";
-const ALL_RELEASES_PAGE: &str = "https://github.com/St0ff3l/fileterm/releases";
-#[cfg(all(
-    feature = "desktop",
-    any(target_os = "windows", target_os = "macos", target_os = "linux")
-))]
-const RELEASE_DOWNLOAD_BASE: &str = "https://github.com/St0ff3l/fileterm/releases/download";
+mod release_feed;
+pub(crate) use release_feed::REPOSITORY;
+use release_feed::{is_newer, release_url, releases_page};
+
 const DEFAULT_UPDATE_CHANNEL: &str = "beta";
 const RELEASE_PAGE_UPDATE_MODE: &str = "release-page";
 #[cfg(all(
@@ -36,31 +30,6 @@ const RELEASE_PAGE_UPDATE_MODE: &str = "release-page";
     any(target_os = "windows", target_os = "macos", target_os = "linux")
 ))]
 const IN_APP_UPDATE_MODE: &str = "in-app";
-
-#[derive(Clone, Debug, Deserialize)]
-struct GithubRelease {
-    #[serde(default)]
-    tag_name: String,
-    #[serde(default)]
-    html_url: String,
-    #[serde(default)]
-    prerelease: bool,
-    #[serde(default)]
-    draft: bool,
-}
-
-#[derive(Clone, Debug)]
-struct SelectedRelease {
-    tag_name: String,
-    version: Version,
-    html_url: String,
-}
-
-#[derive(Clone, Debug)]
-struct UpdateSelection {
-    channel: String,
-    release: SelectedRelease,
-}
 
 #[cfg(all(
     feature = "desktop",
@@ -77,6 +46,7 @@ fn current_version(app: &AppHandle) -> String {
 
 fn normalize_update_channel(value: &str) -> &'static str {
     match value {
+        "stable" => "stable",
         "beta" => "beta",
         _ => DEFAULT_UPDATE_CHANNEL,
     }
@@ -184,27 +154,33 @@ pub async fn get_status(app: &AppHandle) -> serde_json::Value {
         .clone()
 }
 
-fn parse_version(value: &str) -> Option<Version> {
-    Version::parse(value.trim().trim_start_matches(['v', 'V'])).ok()
-}
-
-fn is_newer(candidate: &str, current: &str) -> bool {
-    match (parse_version(candidate), parse_version(current)) {
-        (Some(candidate), Some(current)) => candidate > current,
-        _ => false,
+// Changing the channel must not leave a previous channel's offer in a
+// different window. Never start a network check to refresh these labels.
+pub(crate) async fn reset_changed_channel(app: &AppHandle) {
+    let state = app.state::<crate::services::workspace::WorkspaceState>();
+    let _guard = state.update_operation.lock().await;
+    let channel = update_channel(app);
+    let stale = state
+        .update_status
+        .read()
+        .await
+        .as_ref()
+        .is_some_and(|status| {
+            status
+                .get("updateChannel")
+                .and_then(serde_json::Value::as_str)
+                != Some(channel.as_str())
+        });
+    if !stale {
+        return;
     }
-}
 
-#[cfg(all(
-    feature = "desktop",
-    any(target_os = "windows", target_os = "macos", target_os = "linux")
-))]
-fn fallback_release_page(channel: &str) -> &'static str {
-    if channel == "beta" {
-        ALL_RELEASES_PAGE
-    } else {
-        LATEST_RELEASE_PAGE
-    }
+    #[cfg(all(
+        feature = "desktop",
+        any(target_os = "windows", target_os = "macos", target_os = "linux")
+    ))]
+    state.downloaded_update.lock().await.take();
+    set_status(app, initial_status(app)).await;
 }
 
 fn status_error(
@@ -231,99 +207,48 @@ fn status_not_available(app: &AppHandle, update_mode: &str, channel: &str) -> se
     })
 }
 
-fn select_release(releases: Vec<GithubRelease>, channel: &str) -> Option<SelectedRelease> {
-    releases
-        .into_iter()
-        .filter_map(|release| {
-            if release.draft {
-                return None;
-            }
-            let version = parse_version(&release.tag_name)?;
-            if channel != "beta" && (release.prerelease || !version.pre.is_empty()) {
-                return None;
-            }
-            let html_url = if release.html_url.trim().is_empty() {
-                format!("{ALL_RELEASES_PAGE}/tag/{}", release.tag_name)
-            } else {
-                release.html_url
-            };
-            Some(SelectedRelease {
-                tag_name: release.tag_name,
-                version,
-                html_url,
-            })
-        })
-        .max_by(|left, right| {
-            left.version
-                .cmp(&right.version)
-                .then_with(|| left.tag_name.cmp(&right.tag_name))
-        })
-}
-
-async fn fetch_release_selection(app: &AppHandle) -> Result<UpdateSelection, String> {
-    let channel = update_channel(app);
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(15))
-        .user_agent("FileTerm-Tauri")
-        .build()
-        .map_err(|error| format!("更新检查初始化失败: {error}"))?;
-    let response = client
-        .get(RELEASES_API)
-        .header(reqwest::header::ACCEPT, "application/vnd.github+json")
-        .send()
-        .await
-        .map_err(|error| format!("更新检查失败: {error}"))?;
-    if !response.status().is_success() {
-        return Err(format!("更新检查失败 ({})", response.status()));
-    }
-    let releases: Vec<GithubRelease> = response
-        .json()
-        .await
-        .map_err(|error| format!("更新元数据无效: {error}"))?;
-    let release = select_release(releases, &channel)
-        .ok_or_else(|| format!("没有找到符合“{channel}”更新通道的 Release"))?;
-    Ok(UpdateSelection { channel, release })
-}
-
-async fn check_release_page_update(app: &AppHandle) -> serde_json::Value {
-    let selection = match fetch_release_selection(app).await {
-        Ok(selection) => selection,
-        Err(error) => {
-            let channel = update_channel(app);
-            return status_error(app, "release-page", &channel, error);
-        }
-    };
+async fn check_release(app: &AppHandle, channel: &str) -> serde_json::Value {
+    let mode = primary_update_mode(app);
     let current = current_version(app);
-    let version = selection.release.version.to_string();
-    if !is_newer(&version, &current) {
-        return status_not_available(app, "release-page", &selection.channel);
-    }
-    serde_json::json!({
+    let release = match release_feed::fetch(channel).await {
+        Ok(Some(release)) if is_newer(&release.version.to_string(), &current) => release,
+        Ok(_) => return status_not_available(app, mode, channel),
+        Err(error) => return status_error(app, mode, channel, error),
+    };
+    let status = serde_json::json!({
         "state": "available",
         "currentVersion": current,
         "updateMode": RELEASE_PAGE_UPDATE_MODE,
         "isPortable": is_portable_build(),
-        "updateChannel": selection.channel,
-        "availableVersion": version,
-        "releaseTag": selection.release.tag_name,
-        "releaseUrl": selection.release.html_url,
-    })
-}
+        "updateChannel": channel,
+        "availableVersion": release.version.to_string(),
+        "releaseTag": release.tag_name,
+        "releaseUrl": release_url(&release.tag_name),
+    });
 
-#[cfg(all(
-    feature = "desktop",
-    any(target_os = "windows", target_os = "macos", target_os = "linux")
-))]
-fn updater_manifest_url(tag: &str) -> Result<url::Url, String> {
-    let mut endpoint =
-        url::Url::parse(RELEASE_DOWNLOAD_BASE).map_err(|error| format!("更新地址无效: {error}"))?;
-    {
-        let mut segments = endpoint
-            .path_segments_mut()
-            .map_err(|_| "更新地址不支持路径追加".to_string())?;
-        segments.push(tag).push("latest.json");
+    // A release with only a portable executable or ZIP is a manual download.
+    // Reuse the selected tag on fallback instead of refetching a potentially different release.
+    #[cfg(all(
+        feature = "desktop",
+        any(target_os = "windows", target_os = "macos", target_os = "linux")
+    ))]
+    if mode == IN_APP_UPDATE_MODE && release.has_manifest {
+        match signed_update(app, &release.tag_name).await {
+            Ok(_) => {
+                let mut signed = status;
+                signed["updateMode"] = IN_APP_UPDATE_MODE.into();
+                return signed;
+            }
+            Err(error) => {
+                crate::services::logging::warn(
+                    app,
+                    "update",
+                    format!("using release page: {error}"),
+                );
+            }
+        }
     }
-    Ok(endpoint)
+    status
 }
 
 #[cfg(all(
@@ -339,7 +264,7 @@ fn updater_for_release(
     let tauri_app = app
         .tauri()
         .ok_or_else(|| "当前运行环境不支持应用内更新".to_string())?;
-    let endpoint = updater_manifest_url(tag)?;
+    let endpoint = release_feed::asset_url(tag, "latest.json");
     let builder = tauri_app.updater_builder();
     #[cfg(target_os = "windows")]
     let builder =
@@ -368,64 +293,16 @@ fn updater_for_release(
     feature = "desktop",
     any(target_os = "windows", target_os = "macos", target_os = "linux")
 ))]
-async fn check_signed_update(app: &AppHandle) -> serde_json::Value {
-    let selection = match fetch_release_selection(app).await {
-        Ok(selection) => selection,
-        Err(error) => {
-            let channel = update_channel(app);
-            return status_error(app, "in-app", &channel, error);
-        }
-    };
-    let current = current_version(app);
-    let version = selection.release.version.to_string();
-    if !is_newer(&version, &current) {
-        return status_not_available(app, "in-app", &selection.channel);
+async fn signed_update(app: &AppHandle, tag: &str) -> Result<tauri_plugin_updater::Update, String> {
+    let update = updater_for_release(app, tag)?
+        .check()
+        .await
+        .map_err(|error| format!("检查签名更新失败: {error}"))?
+        .ok_or_else(|| "未找到适用于当前平台的更新包".to_string())?;
+    if !release_feed::matches_release(tag, &update.version, &update.download_url) {
+        return Err("更新包的来源或版本与所选发布不符".to_string());
     }
-
-    let updater = match updater_for_release(app, &selection.release.tag_name) {
-        Ok(updater) => updater,
-        Err(error) => {
-            crate::services::logging::warn(
-                app,
-                "update",
-                format!("in-app updater unavailable, using release page fallback: {error}"),
-            );
-            let mut fallback = check_release_page_update(app).await;
-            if fallback.get("state").and_then(serde_json::Value::as_str) == Some("available") {
-                fallback["message"] = serde_json::Value::String(
-                    "自动更新暂不可用，已切换到 GitHub 下载。".to_string(),
-                );
-            }
-            return fallback;
-        }
-    };
-
-    match updater.check().await {
-        Ok(Some(update)) => serde_json::json!({
-            "state": "available",
-            "currentVersion": current,
-            "updateMode": "in-app",
-            "updateChannel": selection.channel,
-            "availableVersion": update.version,
-            "releaseTag": selection.release.tag_name,
-            "releaseUrl": selection.release.html_url,
-        }),
-        Ok(None) => status_not_available(app, "in-app", &selection.channel),
-        Err(error) => {
-            crate::services::logging::warn(
-                app,
-                "update",
-                format!("in-app update check failed, using release page fallback: {error}"),
-            );
-            let mut fallback = check_release_page_update(app).await;
-            if fallback.get("state").and_then(serde_json::Value::as_str) == Some("available") {
-                fallback["message"] = serde_json::Value::String(
-                    "自动更新暂不可用，已切换到 GitHub 下载。".to_string(),
-                );
-            }
-            fallback
-        }
-    }
+    Ok(update)
 }
 
 pub async fn check(app: &AppHandle) -> Result<serde_json::Value, AppError> {
@@ -475,20 +352,7 @@ pub async fn check(app: &AppHandle) -> Result<serde_json::Value, AppError> {
     )
     .await;
 
-    #[cfg(all(
-        feature = "desktop",
-        any(target_os = "windows", target_os = "macos", target_os = "linux")
-    ))]
-    let status = if primary_update_mode(app) == IN_APP_UPDATE_MODE {
-        check_signed_update(app).await
-    } else {
-        check_release_page_update(app).await
-    };
-    #[cfg(not(all(
-        feature = "desktop",
-        any(target_os = "windows", target_os = "macos", target_os = "linux")
-    )))]
-    let status = check_release_page_update(app).await;
+    let status = check_release(app, &channel).await;
 
     let state = status
         .get("state")
@@ -507,10 +371,11 @@ pub async fn check(app: &AppHandle) -> Result<serde_json::Value, AppError> {
 pub async fn open_release_page(app: &AppHandle) -> Result<(), AppError> {
     let status = get_status(app).await;
     let url = status
-        .get("releaseUrl")
+        .get("releaseTag")
         .and_then(serde_json::Value::as_str)
-        .unwrap_or(LATEST_RELEASE_PAGE);
-    let result = super::external_links::open_url(app, url).await;
+        .map(release_url)
+        .unwrap_or_else(releases_page);
+    let result = super::external_links::open_url(app, &url).await;
     match &result {
         Ok(()) => crate::services::logging::info(app, "update", "release page opened"),
         Err(error) => crate::services::logging::error(
@@ -554,51 +419,26 @@ async fn download_signed_update(app: &AppHandle) -> Result<(), AppError> {
     let status_channel = existing_status
         .get("updateChannel")
         .and_then(serde_json::Value::as_str);
-    let status_tag = existing_status
+    let Some(release_tag) = existing_status
         .get("releaseTag")
         .and_then(serde_json::Value::as_str)
-        .filter(|_| status_channel == Some(channel.as_str()))
-        .map(str::to_string);
-    let status_release_url = existing_status
-        .get("releaseUrl")
-        .and_then(serde_json::Value::as_str)
-        .map(str::to_string);
-    let (release_tag, release_url) = match status_tag {
-        Some(tag) => (
-            tag,
-            status_release_url.unwrap_or_else(|| fallback_release_page(&channel).to_string()),
-        ),
-        None => match fetch_release_selection(app).await {
-            Ok(selection) => (selection.release.tag_name, selection.release.html_url),
-            Err(error) => {
-                set_status(app, status_error(app, "in-app", &channel, error)).await;
-                return Ok(());
-            }
-        },
+        .filter(|_| {
+            status_channel == Some(channel.as_str()) && existing_status["state"] == "available"
+        })
+        .map(str::to_string)
+    else {
+        set_status(
+            app,
+            status_error(app, IN_APP_UPDATE_MODE, &channel, "请先检查更新。"),
+        )
+        .await;
+        return Ok(());
     };
-
-    let updater = match updater_for_release(app, &release_tag) {
-        Ok(updater) => updater,
+    let release_url = release_url(&release_tag);
+    let update = match signed_update(app, &release_tag).await {
+        Ok(update) => update,
         Err(error) => {
-            set_status(app, status_error(app, "in-app", &channel, error)).await;
-            return Ok(());
-        }
-    };
-    let update = match updater.check().await {
-        Ok(Some(update)) => update,
-        Ok(None) => {
-            let status = status_not_available(app, "in-app", &channel);
-            set_status(app, status).await;
-            return Ok(());
-        }
-        Err(error) => {
-            let status = status_error(
-                app,
-                "in-app",
-                &channel,
-                format!("重新检查更新失败: {error}"),
-            );
-            set_status(app, status).await;
+            set_status(app, status_error(app, IN_APP_UPDATE_MODE, &channel, error)).await;
             return Ok(());
         }
     };

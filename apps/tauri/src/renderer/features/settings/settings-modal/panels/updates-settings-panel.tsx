@@ -1,3 +1,5 @@
+import { Button } from '../../../../components/common/button/button'
+import { FILETERM_REPOSITORY, FILETERM_RELEASES_URL, filetermReleaseUrl } from '@fileterm/shared'
 import './updates-settings-panel.css'
 import type { AppUpdateStatus, FileTermDesktopApi, UiPreferences } from '@fileterm/core'
 import { useState } from 'react'
@@ -44,7 +46,20 @@ export function UpdatesSettingsPanel() {
   return (
     <div className="settings-panel">
       <section className="settings-section">
-        <h3>{t.appUpdates}</h3>
+        <h3>
+          {t.appUpdates} {desktopApi?.appVersion ?? updateStatus?.currentVersion}
+        </h3>
+        <div className="update-check-preference">
+          <strong>{t.updateSource}</strong>
+          <Button
+            variant="ghost"
+            size="compact"
+            title={t.openReleasePage}
+            onClick={() => void openExternalUrl(FILETERM_RELEASES_URL)}
+          >
+            {FILETERM_REPOSITORY}
+          </Button>
+        </div>
         <div aria-busy={isSavingUpdatePreference} className="update-check-preference" inert={isSavingUpdatePreference}>
           <div>
             <strong>{t.updateCheckPreference}</strong>
@@ -68,7 +83,7 @@ export function UpdatesSettingsPanel() {
           </div>
           <DropdownSelect
             className="update-check-preference-select"
-            disabled={!desktopApi}
+            disabled={!desktopApi || ['checking', 'downloading', 'downloaded'].includes(updateStatus?.state ?? '')}
             onChange={(value) => setUpdateChannelPreference(value === 'beta' ? 'beta' : 'stable')}
             value={updateChannel}
             options={[
@@ -104,7 +119,7 @@ export function UpdatesSettingsPanel() {
                   if (updateStatus.isPortable) {
                     setPortableUpdateDialogOpen(true)
                   } else {
-                    void openExternalUrl(updateStatus.releaseUrl ?? 'https://github.com/St0ff3l/fileterm/releases')
+                    void openExternalUrl(filetermReleaseUrl(updateStatus.releaseTag))
                   }
                 } else {
                   void desktopApi?.downloadUpdate()
@@ -161,9 +176,7 @@ export function UpdatesSettingsPanel() {
       {isPortableUpdateDialogOpen ? (
         <PortableUpdateDialog
           onClose={() => setPortableUpdateDialogOpen(false)}
-          onOpenReleasePage={() =>
-            void openExternalUrl(updateStatus?.releaseUrl ?? 'https://github.com/St0ff3l/fileterm/releases')
-          }
+          onOpenReleasePage={() => void openExternalUrl(filetermReleaseUrl(updateStatus?.releaseTag))}
         />
       ) : null}
     </div>
@@ -171,7 +184,7 @@ export function UpdatesSettingsPanel() {
 }
 
 function getUpdateStatusLabel(status: AppUpdateStatus | null, labels: LocaleMessages, autoCheckUpdates: boolean) {
-  if (!status) return autoCheckUpdates ? labels.updateStatusIdle : labels.updateStatusManual
+  if (!status || status.state === 'idle') return autoCheckUpdates ? labels.updateStatusIdle : labels.updateStatusManual
   if (status.state === 'available') {
     const label = status.updateMode === 'release-page' ? labels.updateAvailableManual : labels.updateAvailable
     return label.replace('{version}', status.availableVersion ?? '—')

@@ -201,10 +201,7 @@ export function useSettingsPreferencesController({ state }: { state: SettingsMod
     setIsSavingUpdatePreference(true)
     void desktopApi
       .setUiPreferences({ updateChannel: nextValue })
-      .then((preferences) => {
-        setUpdateChannel(preferences.updateChannel)
-        void desktopApi.checkForUpdates().catch(() => undefined)
-      })
+      .then((preferences) => setUpdateChannel(preferences.updateChannel))
       .catch(() => {
         setUpdateChannel(previousValue)
         setUpdatePreferenceError(t.updatePreferenceSaveFailed)

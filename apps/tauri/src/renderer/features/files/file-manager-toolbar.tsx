@@ -1,3 +1,4 @@
+import type { WorkspaceView } from '@fileterm/core'
 import type { Dispatch, SetStateAction } from 'react'
 import type { FilePaneMode, RemoteFileItem, SessionSnapshot, WorkspaceTab } from '@fileterm/core'
 import { t } from '../../i18n'
@@ -5,7 +6,7 @@ import { AppIcon } from '../common/app-icon'
 import { StableButtonLabel } from '../common/stable-button-content'
 import { DropdownSelect } from '../common/dropdown-select'
 import { Tools95Panel } from '../tools95/tools95-panel'
-import { toggleNotesMode } from '../tools95/notes-layout'
+import { ToolsetTabs } from '../toolsets/toolset-tabs'
 import type { ExecutionContext } from '../tools95/execution-service'
 import './file-manager-toolbar.css'
 
@@ -38,7 +39,7 @@ export function FileManagerToolbar({
   onLeftPaneModeChange(mode: FilePaneMode): void
   activeSession: SessionSnapshot
   activeTab: WorkspaceTab | null
-  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
+  activeView: WorkspaceView
   canManageTunnels: boolean
   canUseRemoteFiles: boolean
   clipboardStatusText: string | null
@@ -53,7 +54,7 @@ export function FileManagerToolbar({
   remoteFileAccessMode: 'user' | 'root'
   selectedRemoteItems: RemoteFileItem[]
   setResetColumnsTrigger: Dispatch<SetStateAction<number>>
-  switchActiveView(nextView: 'file' | 'command' | 'tunnel' | 'tools95'): void
+  switchActiveView(nextView: WorkspaceView): void
   tools95Context?: ExecutionContext
 }) {
   const selectedItem = selectedRemoteItems.length === 1 ? selectedRemoteItems[0] : undefined
@@ -61,52 +62,27 @@ export function FileManagerToolbar({
   const downloadableItems = selectedRemoteItems.filter((item) => item.name !== '..')
   const desktop = window.fileterm?.isDesktop
   const downloadLabel = desktop ? t.downloadMore : t.download
-  const notes = activeView === 'tools95' && isSshSession
+  const notes = isSshSession && activeView.startsWith('toolset:')
 
   return (
     <div className={notes ? 'n95-host' : 'file-tabs'}>
-      <div className="file-tabs-left">
-        <button
-          className={activeView === 'file' ? 'active' : ''}
-          type="button"
-          onClick={() => switchActiveView('file')}
-        >
-          {t.file}
-        </button>
-        {isSshSession ? (
-          <button
-            className={activeView === 'command' ? 'active' : ''}
-            type="button"
-            onClick={() => switchActiveView('command')}
-          >
-            {t.command}
-          </button>
-        ) : null}
-        {canManageTunnels ? (
-          <button
-            className={activeView === 'tunnel' ? 'active' : ''}
-            type="button"
-            onClick={() => switchActiveView('tunnel')}
-          >
-            {t.tunnel}
-          </button>
-        ) : null}
-        {isSshSession ? (
-          <button
-            className={activeView === 'tools95' ? 'active' : ''}
-            type="button"
-            aria-pressed={notes}
-            title="95 步骤笔记 · 双击切换三栏与单行"
-            onDoubleClick={toggleNotesMode}
-            onClick={() => switchActiveView('tools95')}
-          >
-            95
-          </button>
-        ) : null}
-      </div>
-      {notes ? (
-        <Tools95Panel {...tools95Context} />
+      {isSshSession ? (
+        <ToolsetTabs
+          active={activeView}
+          scope={activeTab?.sessionType === 'adb' ? 'adb' : 'ssh'}
+          tunnels={canManageTunnels}
+          onChange={switchActiveView}
+        />
       ) : (
+        <div className="file-tabs-left">
+          <button className="active" type="button" onClick={() => switchActiveView('file')}>
+            {t.file}
+          </button>
+        </div>
+      )}
+      {notes ? (
+        <Tools95Panel key={activeView} view={activeView} sessionId={activeTab?.id ?? ''} context={tools95Context} />
+      ) : activeView === 'none' ? null : (
         <span
           className={`file-current-path ${activeView !== 'file' ? 'file-pane-view-label' : clipboardStatusText ? 'is-status-hint' : ''}`}
         >

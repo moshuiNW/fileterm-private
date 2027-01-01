@@ -4,6 +4,29 @@ const NEXT_VERSION: &str = "2.3.4-beta.26";
 const OLD_NAME: &str = "FileTerm-2.3.4-beta.25-windows-x64-portable.exe";
 const NEXT_NAME: &str = "FileTerm-2.3.4-beta.26-windows-x64-portable.exe";
 
+#[test]
+fn inkpier_portable_updates_preserve_product_and_architecture() {
+    let current = "InkPier-2.4.0-windows-x64-portable.exe";
+    let next = "InkPier-2.4.1-windows-x64-portable.exe";
+    assert_eq!(
+        versioned::updated_name(current, "2.4.1")
+            .unwrap()
+            .as_deref(),
+        Some(next)
+    );
+    assert!(versioned::is_successor(current, next));
+    for invalid in [
+        "InkPier-2.4.0-windows-x64-portable.exe",
+        "InkPier-2.4.1-windows-arm64-portable.exe",
+        "FileTerm-2.4.1-windows-x64-portable.exe",
+        "Other-2.4.1-windows-x64-portable.exe",
+        "../InkPier-2.4.1-windows-x64-portable.exe",
+    ] {
+        assert!(!versioned::is_successor(current, invalid));
+    }
+    assert!(!versioned::is_successor(OLD_NAME, next));
+}
+
 struct Fixture(std::path::PathBuf);
 impl Fixture {
     fn new() -> Self {

@@ -423,10 +423,8 @@ fn wrap_adb_mksh_command(raw: &str, cols: u16) -> Option<String> {
         (stripped, "\r\n")
     } else if let Some(stripped) = raw.strip_suffix('\r') {
         (stripped, "\r")
-    } else if let Some(stripped) = raw.strip_suffix('\n') {
-        (stripped, "\n")
     } else {
-        return None;
+        (raw.strip_suffix('\n')?, "\n")
     };
 
     if body.is_empty() || body.contains('\r') || body.contains('\n') || body.contains("<<") {
@@ -715,8 +713,10 @@ fn dispatch_adb_worker_cmd(app: AppHandle, binary: String, serial: String, cmd: 
                     &app,
                     &binary,
                     &serial,
-                    &local_path,
-                    source_size,
+                    AdbUploadSource {
+                        path: &local_path,
+                        size: source_size,
+                    },
                     &remote_path,
                     &transfer_id,
                     cancel,

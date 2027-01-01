@@ -435,3 +435,5 @@ function toCommandTemplate(id: string, input: CommandTemplateInput): CommandTemp
     appendCarriageReturn: input.appendCarriageReturn ?? true
   }
 }
+
+export * from './toolsets.js'

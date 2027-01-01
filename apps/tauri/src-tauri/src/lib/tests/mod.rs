@@ -130,8 +130,8 @@ mod tests {
                 "显示主窗口",
                 "连接管理器",
                 "命令管理器",
-                "退出 FileTerm",
-                "强制退出 FileTerm",
+                "退出墨栈终端",
+                "强制退出墨栈终端",
             ]
         );
         assert_eq!(
@@ -140,8 +140,8 @@ mod tests {
                 "Show Main Window",
                 "Connection Manager",
                 "Command Manager",
-                "Quit FileTerm",
-                "Force Quit FileTerm",
+                "Quit InkPier",
+                "Force Quit InkPier",
             ]
         );
     }

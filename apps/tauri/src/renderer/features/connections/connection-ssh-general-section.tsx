@@ -1,46 +1,27 @@
 import { useState } from 'react'
 import { Button } from '../../components/common/button/button'
-import type { CreateProfileInput, SerialPortInfo, SshConnectionDefaults, SshDeviceMode } from '@fileterm/core'
+import type { CreateProfileInput, SshConnectionDefaults, SshDeviceMode } from '@fileterm/core'
 import './connection-low-resource-mode.css'
 import './connection-ssh-general-section.css'
 import { SegmentedControl } from '../../components/common/segmented-control/segmented-control'
-import { localizeSerialTerminalText, t } from '../../i18n'
+import { t } from '../../i18n'
 import { AppIcon } from '../common/app-icon'
 import { DropdownSelect } from '../common/dropdown-select'
 import { SelectionControl } from '../common/selection-control'
-import { StableButtonContent } from '../common/stable-button-content'
 import type { ConnectionFormSetter } from './connection-modal-utils'
 import { isLowResourceSshMode, toggleLowResourceSshMode } from './connection-low-resource-mode'
 
 export function ConnectionSshGeneralSection({
   connectionDefaults,
   form,
-  isMacOs,
-  isLoadingSerialPorts,
   isNetworkDevice,
-  serialDevicePathPlaceholder,
-  serialPortLoadError,
-  serialPortOptions,
-  serialPorts,
   showsNetworkDeviceVendor,
-  supportsBuiltInRs485,
-  supportsExtendedParity,
-  refreshSerialPorts,
   setForm
 }: {
   connectionDefaults: SshConnectionDefaults
   form: CreateProfileInput
-  isMacOs: boolean
-  isLoadingSerialPorts: boolean
   isNetworkDevice: boolean
-  serialDevicePathPlaceholder: string
-  serialPortLoadError: string | null
-  serialPortOptions: Array<{ value: string; label: string }>
-  serialPorts: SerialPortInfo[]
   showsNetworkDeviceVendor: boolean
-  supportsBuiltInRs485: boolean
-  supportsExtendedParity: boolean
-  refreshSerialPorts(): Promise<void>
   setForm: ConnectionFormSetter
 }) {
   const [showLowResourceHelp, setShowLowResourceHelp] = useState(false)
@@ -49,78 +30,7 @@ export function ConnectionSshGeneralSection({
   const usesSshConfigAlias = form.type === 'ssh' && form.authType === 'sshConfig'
   return (
     <div className="ssh-grid ssh-grid-general">
-      {form.type === 'serial' ? (
-        <>
-          <label className="span-2">
-            {t.devicePath}:
-            <input
-              placeholder={serialDevicePathPlaceholder}
-              spellCheck={false}
-              value={form.devicePath ?? ''}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  devicePath: event.target.value,
-                  deviceSerialNumber: '',
-                  deviceVendorId: undefined,
-                  deviceProductId: undefined,
-                  devicePortType: undefined
-                }))
-              }
-            />
-          </label>
-          <div className="span-2 serial-port-picker">
-            <DropdownSelect
-              ariaLabel={t.serialPortSelect}
-              disabled={isLoadingSerialPorts || serialPorts.length === 0}
-              options={
-                serialPortOptions.length
-                  ? serialPortOptions
-                  : [{ value: '', label: t.serialPortNoDevices, disabled: true }]
-              }
-              placeholder={t.serialPortSelect}
-              value={form.devicePath ?? ''}
-              onChange={(value) => {
-                const selected = serialPorts.find((port) => port.portName === value)
-                setForm((prev) => ({
-                  ...prev,
-                  devicePath: value,
-                  deviceSerialNumber: selected?.serialNumber ?? '',
-                  deviceVendorId: selected?.vendorId,
-                  deviceProductId: selected?.productId,
-                  devicePortType: selected?.portType
-                }))
-              }}
-            />
-            <button
-              aria-busy={isLoadingSerialPorts}
-              className="flat-button serial-port-picker__refresh"
-              disabled={isLoadingSerialPorts}
-              title={isLoadingSerialPorts ? t.serialPortRefreshing : t.serialPortRefresh}
-              type="button"
-              onClick={() => void refreshSerialPorts()}
-            >
-              <StableButtonContent
-                busy={isLoadingSerialPorts}
-                busyLabel={t.serialPortRefreshing}
-                icon={<AppIcon name="refresh" size={14} />}
-                label={t.serialPortRefresh}
-              />
-            </button>
-          </div>
-          {serialPortLoadError ? (
-            <div className="span-2 ssh-field-hint serial-port-picker__error">
-              {t.serialPortScanFailed}: {localizeSerialTerminalText(serialPortLoadError)}
-            </div>
-          ) : null}
-          {form.deviceSerialNumber || form.deviceVendorId !== undefined || form.deviceProductId !== undefined ? (
-            <div className="span-2 ssh-field-hint">{t.serialPortIdentitySaved}</div>
-          ) : (
-            <div className="span-2 ssh-field-hint">{t.serialPortIdentityMissing}</div>
-          )}
-        </>
-      ) : null}
-      {form.type !== 'serial' && !usesSshConfigAlias ? (
+      {!usesSshConfigAlias ? (
         <label className="narrow">
           {t.port}
           <input
@@ -271,155 +181,6 @@ export function ConnectionSshGeneralSection({
               onChange={(event) => setForm((prev) => ({ ...prev, localPath: event.target.value }))}
             />
           </label>
-        </div>
-      ) : null}
-      {form.type === 'serial' ? (
-        <div className="span-2 ssh-grid">
-          <label>
-            {t.baudRate}:
-            <input
-              inputMode="numeric"
-              value={form.baudRate ?? 115200}
-              onChange={(event) => setForm((prev) => ({ ...prev, baudRate: Number(event.target.value) || 115200 }))}
-            />
-          </label>
-          <label>
-            {t.dataBits}:
-            <DropdownSelect
-              value={String(form.dataBits ?? 8)}
-              options={[
-                { value: '5', label: '5' },
-                { value: '6', label: '6' },
-                { value: '7', label: '7' },
-                { value: '8', label: '8' }
-              ]}
-              onChange={(value) => setForm((prev) => ({ ...prev, dataBits: Number(value) as 5 | 6 | 7 | 8 }))}
-            />
-          </label>
-          <label>
-            {t.stopBits}:
-            <DropdownSelect
-              value={String(form.stopBits ?? 1)}
-              options={[
-                { value: '1', label: '1' },
-                { value: '2', label: '2' }
-              ]}
-              onChange={(value) => setForm((prev) => ({ ...prev, stopBits: Number(value) as 1 | 2 }))}
-            />
-          </label>
-          <label>
-            {t.parity}:
-            <DropdownSelect
-              value={form.parity ?? 'none'}
-              options={[
-                { value: 'none', label: t.none },
-                { value: 'odd', label: t.oddParity },
-                { value: 'even', label: t.evenParity },
-                { value: 'mark', label: t.markParity, disabled: !supportsExtendedParity },
-                { value: 'space', label: t.spaceParity, disabled: !supportsExtendedParity }
-              ]}
-              onChange={(value) => setForm((prev) => ({ ...prev, parity: value as CreateProfileInput['parity'] }))}
-            />
-          </label>
-          <label>
-            {t.flowControl}:
-            <DropdownSelect
-              value={form.flowControl ?? 'none'}
-              options={[
-                { value: 'none', label: t.none },
-                { value: 'hardware', label: t.hardwareFlowControl },
-                { value: 'software', label: t.softwareFlowControl }
-              ]}
-              onChange={(value) =>
-                setForm((prev) => ({
-                  ...prev,
-                  flowControl: value as CreateProfileInput['flowControl']
-                }))
-              }
-            />
-          </label>
-          <label>
-            {t.serialRs485Mode}:
-            <DropdownSelect
-              value={form.rs485Mode ?? 'none'}
-              options={[
-                { value: 'none', label: t.serialRs485None },
-                {
-                  value: 'half-duplex',
-                  label: t.serialRs485HalfDuplex,
-                  disabled: !supportsBuiltInRs485
-                }
-              ]}
-              onChange={(value) =>
-                setForm((prev) => ({
-                  ...prev,
-                  rs485Mode: value as CreateProfileInput['rs485Mode']
-                }))
-              }
-            />
-          </label>
-          {form.flowControl === 'software' ? (
-            <p className="ssh-field-hint span-2">{t.serialTransferSoftwareFlowControl}</p>
-          ) : null}
-          {form.rs485Mode === 'half-duplex' ? (
-            <>
-              <label className="ssh-checkbox advanced-toggle-label">
-                <SelectionControl
-                  checked={form.rs485RtsOnSend !== false}
-                  type="checkbox"
-                  onChange={(event) => setForm((prev) => ({ ...prev, rs485RtsOnSend: event.target.checked }))}
-                />
-                <span className="advanced-toggle-name">{t.serialRs485RtsOnSend}</span>
-              </label>
-              <label>
-                {t.serialRs485DelayBefore}:
-                <input
-                  inputMode="numeric"
-                  min={0}
-                  max={60000}
-                  type="number"
-                  value={form.rs485DelayRtsBeforeSendMs ?? 0}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      rs485DelayRtsBeforeSendMs: Math.max(0, Math.min(60000, Number(event.target.value) || 0))
-                    }))
-                  }
-                />
-              </label>
-              <p className="ssh-field-hint full">{t.telnetTerminalTypeHint}</p>
-              <label>
-                {t.serialRs485DelayAfter}:
-                <input
-                  inputMode="numeric"
-                  min={0}
-                  max={60000}
-                  type="number"
-                  value={form.rs485DelayRtsAfterSendMs ?? 0}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      rs485DelayRtsAfterSendMs: Math.max(0, Math.min(60000, Number(event.target.value) || 0))
-                    }))
-                  }
-                />
-              </label>
-            </>
-          ) : null}
-          <p className="ssh-field-hint span-2">{t.serialParityHint}</p>
-          {!supportsExtendedParity && (form.parity === 'mark' || form.parity === 'space') ? (
-            <p className="ssh-field-hint span-2">
-              {isMacOs ? t.serialParityMacRequirement : t.serialParityUnsupported}
-            </p>
-          ) : null}
-          <p className="ssh-field-hint span-2">
-            {isMacOs && form.rs485Mode === 'half-duplex' ? t.serialRs485MacHint : t.serialRs485Hint}
-          </p>
-          {form.rs485Mode === 'half-duplex' && form.flowControl === 'hardware' ? (
-            <p className="ssh-field-hint span-2">{t.serialRs485FlowConflict}</p>
-          ) : !supportsBuiltInRs485 && form.rs485Mode === 'half-duplex' ? (
-            <p className="ssh-field-hint span-2">{t.serialRs485Unsupported}</p>
-          ) : null}
         </div>
       ) : null}
     </div>

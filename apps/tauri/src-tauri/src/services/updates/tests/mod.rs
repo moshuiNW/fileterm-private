@@ -1,4 +1,5 @@
-use super::{is_newer, select_release, windows_update_target_for_portable, GithubRelease};
+use super::release_feed::{select_release, GithubRelease};
+use super::{is_newer, normalize_update_channel, windows_update_target_for_portable};
 
 #[test]
 fn portable_updates_cannot_select_the_installer_payload() {
@@ -25,7 +26,7 @@ fn compares_release_tags_numerically() {
 fn release(tag_name: &str, prerelease: bool) -> GithubRelease {
     GithubRelease {
         tag_name: tag_name.to_string(),
-        html_url: format!("https://github.com/St0ff3l/fileterm/releases/tag/{tag_name}"),
+        assets: Vec::new(),
         prerelease,
         draft: false,
     }
@@ -33,6 +34,8 @@ fn release(tag_name: &str, prerelease: bool) -> GithubRelease {
 
 #[test]
 fn stable_channel_ignores_prereleases() {
+    assert_eq!(normalize_update_channel("stable"), "stable");
+    assert_eq!(normalize_update_channel("beta"), "beta");
     let selected = select_release(
         vec![
             release("v2.2.0-beta.3", true),
@@ -72,4 +75,35 @@ fn draft_and_invalid_tags_are_ignored() {
     .expect("valid prerelease should be selected");
 
     assert_eq!(selected.tag_name, "v2.2.0-beta.2");
+}
+
+#[tokio::test]
+async fn changing_channel_clears_a_stale_offer_without_a_check() {
+    use crate::runtime::{AppHandle, WebRuntime};
+
+    let dir = std::env::temp_dir().join(format!("fileterm-channel-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let app = AppHandle::from_web(WebRuntime::new(dir.clone(), dir.clone(), dir.clone()));
+    let channel = super::update_channel(&app);
+    let stale = if channel == "stable" {
+        "beta"
+    } else {
+        "stable"
+    };
+    let offer = serde_json::json!({
+        "state": "available", "availableVersion": "9.0.0", "updateChannel": stale,
+    });
+    super::set_status(&app, offer).await;
+    super::reset_changed_channel(&app).await;
+    let idle = super::get_status(&app).await;
+    assert_eq!(idle["state"], "idle");
+    assert_eq!(idle["updateChannel"], channel);
+    assert!(idle.get("availableVersion").is_none());
+
+    let current = serde_json::json!({"state": "not-available", "updateChannel": channel});
+    super::set_status(&app, current.clone()).await;
+    super::reset_changed_channel(&app).await;
+    assert_eq!(super::get_status(&app).await, current);
+    drop(app);
+    std::fs::remove_dir_all(dir).unwrap();
 }

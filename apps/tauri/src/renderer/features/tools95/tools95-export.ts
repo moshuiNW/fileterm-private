@@ -3,14 +3,28 @@ import { isDesktopRuntime } from '../../../bridge/runtime-api'
 export type Tools95ExportResult =
   { kind: 'saved'; path: string } | { kind: 'cancelled' } | { kind: 'downloaded'; filename: string }
 
+export function toolsetFilename(name: string, kind: 'notes' | 'config') {
+  const clean =
+    Array.from(name.trim())
+      .slice(0, 48)
+      .map((c) => (c.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(c) ? '_' : c))
+      .join('') || '95'
+  return kind === 'notes'
+    ? `fileterm-${clean}-notes.json`
+    : clean === '95'
+      ? 'fileterm-95tools-config.json'
+      : `fileterm-${clean}-config.json`
+}
+
 export async function exportTools95Configuration(
   configJson: string,
-  kind: 'notes' | 'config' = 'notes'
+  kind: 'notes' | 'config',
+  name: string
 ): Promise<Tools95ExportResult> {
-  const filename = kind === 'notes' ? 'fileterm-95-notes.json' : 'fileterm-95tools-config.json'
+  const filename = toolsetFilename(name, kind)
   if (isDesktopRuntime()) {
     const { exportTools95Config } = await import('../../../bridge/tauri-api')
-    const path = await exportTools95Config(configJson)
+    const path = await exportTools95Config(configJson, name)
     return path ? { kind: 'saved', path } : { kind: 'cancelled' }
   }
 

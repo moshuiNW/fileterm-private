@@ -75,7 +75,7 @@ export interface TabBarProps {
 export function getHomeBrandContent(appName?: string, appVersion?: string): ReactNode {
   return (
     <>
-      <strong>{appName ?? 'FileTerm'}</strong>
+      <strong>{appName ?? t.appTitle}</strong>
       <span>v{appVersion ?? '0.0.0'}</span>
     </>
   )

@@ -1,274 +1,70 @@
-<a id="readme-top"></a>
+# 墨栈终端 InkPier
 
-<div align="center">
-  <br />
-  <img alt="FileTerm" src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=800&size=34&duration=2600&pause=900&color=38BDF8&center=true&vCenter=true&width=760&lines=FileTerm;SSH+%2B+SFTP+%2B+FTP+Workspace;A+Modern+Remote+Desktop+Workbench" />
-  <br />
-  <br />
-  <p><strong>A modern desktop remote workspace for developers and operations teams. The official release is now available.</strong></p>
-  <p>SSH terminals, SFTP and FTP files, workspace tabs, and transfer tasks in one focused desktop client.</p>
-  <p>
-    <kbd><a href="./README_ZH.md">中文</a></kbd>
-    <kbd>English</kbd>
-  </p>
-  <p>
-    <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-111827?style=for-the-badge"></a>
-    <a href="https://github.com/St0ff3l/fileterm/releases/latest"><img alt="Status" src="https://img.shields.io/badge/status-Official%20Release-22C55E?style=for-the-badge"></a>
-    <img alt="macOS" src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-000000?style=for-the-badge&logo=apple&logoColor=white">
-    <img alt="Windows" src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-0078D4?style=for-the-badge&logo=windows&logoColor=white">
-    <img alt="Debian" src="https://img.shields.io/badge/Debian-deb-A80030?style=for-the-badge&logo=debian&logoColor=white">
-    <img alt="Fedora RPM" src="https://img.shields.io/badge/Fedora-rpm-51A2DA?style=for-the-badge&logo=fedora&logoColor=white">
-    <img alt="Arch Linux Pacman" src="https://img.shields.io/badge/Arch_Linux-pacman-1793D1?style=for-the-badge&logo=archlinux&logoColor=white">
-    <a href="https://github.com/St0ff3l/fileterm/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/St0ff3l/fileterm?style=for-the-badge&logo=github&label=stars"></a>
-  </p>
-</div>
+[Windows x64 便携版](https://github.com/moshuiNW/fileterm-private/releases/latest) · [中文使用指南](./README_ZH.md) · [English](./README_EN.md) · [问题反馈](https://github.com/moshuiNW/fileterm-private/issues)
 
----
+**墨栈终端（InkPier）** 由 [moshuiNW](https://github.com/moshuiNW) 独立维护，脱胎于 [St0ff3l 的 FileTerm](https://github.com/St0ff3l/fileterm)。它把远程终端、文件传输、设备调试和按项目整理的操作步骤放在同一工作台里。
 
-## Download the Official Release
+例如，你可以给两个项目组分别建一个工具集。95 保存服务器巡检步骤，96 用于设备交接。项目结构可以复制，参数、笔记和完成进度各自保留。切换项目时，底栏就能找到对应的工具和记录。
 
-Download the latest release from [GitHub Releases](https://github.com/St0ff3l/fileterm/releases/latest):
+## 和 FileTerm 官方版有什么区别
 
-For step-by-step instructions, see the [English Installation Guide](https://github.com/St0ff3l/fileterm/blob/main/docs/installation/en-US.md) or [简体中文安装指南](https://github.com/St0ff3l/fileterm/blob/main/docs/installation/zh-CN.md).
+对照基准是本项目分出的 [FileTerm 2.3.4 源码](https://github.com/moshuiNW/fileterm-private/tree/95db91f688fa48072fed8420eb40332eb45991ca)（`95db91f6`）。下表记录分支形成以来的变化，上游后续版本可能也有调整。SSH / SFTP、FTP / FTPS、RDP、VNC、Telnet、串口、文件编辑和传输中心等基础能力来自 FileTerm。
 
-- **macOS**: packages for Apple Silicon (arm64) and Intel (x64).
-- **Windows**: x64 and ARM64 NSIS installers and portable `.exe` files; installed builds download, verify, and install architecture-matched updates after restart.
-- **Linux**: x86_64 and arm64 `.deb`, `.rpm`, and `.AppImage` packages, plus Pacman `.pkg.tar.zst` packages for Arch x86_64 and Arch Linux ARM aarch64.
+| 使用场景         | FileTerm 2.3.4 基线                  | 墨栈终端 2.4.0                                                                                                               |
+| ---------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| 按项目执行操作   | 命令模板、快捷发送                   | **新增** 95 项目工具，现可创建任意命名的工具集。项目有步骤、参数、命令预览、关联脚本、独立笔记和核对进度，支持 JSON 导入导出 |
+| 整理底栏         | 文件、命令和隧道等内置入口           | **新增** 工具集管理器，可复制、改名、隐藏、恢复和拖动排序。内置项也能改名和隐藏                                              |
+| Android 调试     | 连接类型中没有 ADB                   | **新增** ADB 连接、终端会话、文件传输和设备工具栏                                                                            |
+| 资源监控         | 侧栏资源和进程概览                   | **新增** 进程详情页、PID 定位、筛选和 CPU 占用条。补充 GPU 明细，改进网络表格与 Windows 排版                                 |
+| 串口与连接表单   | 可枚举串口，部分协议放在「其他」内   | **改进** COM 号旁显示 Windows 设备说明，提供常用波特率。协议入口并列、自动换行，可自选显示项                                 |
+| 终端与命令发送   | SSH 和本地终端、快捷命令             | **改进** SSH 与本地终端的目标选择，脚本只上传到 SSH 目标。修复部分 Windows 按键处理和 Kali SSH 回显问题                      |
+| MCP 与外部客户端 | 已有 MCP、CLI 及授权机制             | **改进** 长任务确认、等待和超时处理，完善客户端配置提示与写入确认                                                            |
+| 更新与发行       | 默认从 FileTerm 官方仓库自动检查更新 | **独立发行** Windows x64 便携版，默认手动检查本仓库。版本号和发布节奏由 moshuiNW 维护                                        |
 
-### Linux packages
+[多工具集设计](./docs/plans/completed/multiple-toolsets.md) · [本分支历次发布](https://github.com/moshuiNW/fileterm-private/releases) · [分支源码对比](https://github.com/moshuiNW/fileterm-private/compare/95db91f688fa48072fed8420eb40332eb45991ca...v2.4.0)
 
-Every Linux package includes the FileTerm launcher, application icons, AppStream metadata, and the MIT license. The `.deb`, `.rpm`, and Pacman packages declare runtime dependencies for the system package manager to install; the RPM package requires a distribution that provides WebKitGTK 4.1 and OpenSSL 3. AppImage runs without installation, bundles its runtime libraries, and includes a `.zsync` sidecar for differential updates with AppImageUpdate. It still requires a host glibc compatible with the Ubuntu 22.04 build baseline.
+## 下载与升级
 
-| Format         | Architectures and supported systems                                                     | Install or run                                                                                                                          |
-| -------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `.AppImage`    | x86_64, arm64; major Linux desktop distributions with AppImage support                  | `chmod +x FileTerm-*-linux-<arch>.AppImage && ./FileTerm-*-linux-<arch>.AppImage`                                                       |
-| `.deb`         | x86_64, arm64; Debian, Ubuntu, and derivatives                                          | `sudo apt install ./FileTerm-<version>-linux-<arch>.deb`                                                                                |
-| `.rpm`         | x86_64, arm64; Fedora, openSUSE, and RPM distributions with WebKitGTK 4.1 and OpenSSL 3 | Fedora: `sudo dnf install ./FileTerm-<version>-linux-<arch>.rpm`; openSUSE: `sudo zypper install ./FileTerm-<version>-linux-<arch>.rpm` |
-| `.pkg.tar.zst` | x86_64; Arch Linux, Manjaro, EndeavourOS, and Arch derivatives; aarch64; Arch Linux ARM | `sudo pacman -U ./FileTerm-<version>-linux-<arch>.pkg.tar.zst`                                                                          |
+当前版本 **2.4.0**，适用于 Windows x64，需要 WebView2 运行时。
 
-The official Arch Linux distribution supports x86_64. The ARM64 package targets the separate Arch Linux ARM distribution and cannot be installed on x86_64. Select the matching `linux-x86_64` or `linux-arm64` release asset. If an AppImage does not start when double-clicked, run `chmod +x` on the downloaded architecture-matched file and launch it from a terminal.
+| 文件                                                                                                                       | 适用场景                                                            |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [便携版 ZIP](https://github.com/moshuiNW/fileterm-private/releases/download/v2.4.0/InkPier-2.4.0-windows-x64-portable.zip) | 首次使用。解压到可写目录，内含程序、使用说明和工具集示例            |
+| [独立 EXE](https://github.com/moshuiNW/fileterm-private/releases/download/v2.4.0/InkPier-2.4.0-windows-x64-portable.exe)   | 已有便携版。备份后把新版程序放进原目录，保留 `config` 和 `portable` |
+| [SHA-256 校验值](https://github.com/moshuiNW/fileterm-private/releases/download/v2.4.0/SHA256SUMS.txt)                     | 下载后核对 ZIP 或 EXE 是否完整                                      |
 
-On first launch, FileTerm uses Chinese for Chinese system locales and English for all other locales. You can change the language in Settings; a saved choice takes precedence on later launches.
+**从本仓库的 2.3.4 升级**时，请先分别导出重要的工具集配置和笔记，再退出旧版并备份整个目录。启动新版后检查 95 工具集和连接列表。工具集使用 WebView 本地存储，单独复制 `config` 可能遗漏笔记。详见[安装与备份](./docs/installation/zh-CN.md)。
 
-Windows, macOS, and supported Linux AppImage/DEB/RPM builds use signed in-app updates. AppImages must be in a writable directory; DEB/RPM installation may require administrator authorization. Pacman packages and unsupported installations open the matching GitHub Release page. See the installation guides for first-run requirements and older AppImage EGL workarounds.
+本次发布的程序未签名。默认只在你手动检查时访问[本仓库的 Releases](https://github.com/moshuiNW/fileterm-private/releases)，可在「设置 → 应用更新」中调整。没有匹配的签名清单时，请在发布页手动下载。
 
-Want to run from source or contribute? Continue to [Getting Started from Source](#getting-started-from-source).
+## 这个版本可以做什么
 
-## Docker Web Edition
+| 按项目整理工具集                                                                                                       | 看清串口对应的设备                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [![工具集管理器中并列显示 96 和 95，隧道已隐藏](./docs/assets/fileterm-toolsets.png)](./README_ZH.md#新建第二个工具集) | [![串口设备列表同时显示 COM 号与 Windows 设备说明](./docs/assets/fileterm-serial-ports.png)](./README_ZH.md#选择串口设备) |
+| 点击底栏的「＋」新建 96，复制 95 的项目结构或导入 JSON。两边分别保存参数、笔记和核对记录。                             | 从「新建连接 → 串口」选择设备。支持刷新、手动输入设备路径和常用波特率。                                                   |
 
-Run FileTerm directly as a native Web app (`fileterm-web` + React renderer, no Xvfb/noVNC) on your server and use it from a browser. See the [Docker Web setup guide](apps/tauri/web/README.md).
+- **整理底栏**　拖动工具集调整顺序。打开「工具集管理器」可重命名、复制、隐藏、恢复或删除自建工具集。文件、命令和隧道也能隐藏、改名和排序。
+- **选择连接方式**　SSH、RDP、VNC、Telnet、串口、SSH Config、SFTP、FTP / FTPS、ADB 并列显示，空间不足时自动换行。通过「显示协议」只保留常用入口。
+- **日常操作**　在终端与文件面板之间切换，管理传输任务、使用 ADB 连接设备，或查看主机资源占用。
 
-## What Is FileTerm?
+[查看完整更新说明](./docs/release-notes/release-notes-2.4.0.md) · [试用工具集示例](./docs/examples/toolset-handover.json)
 
-FileTerm is built for daily remote work by developers and operations teams. It brings remote terminals, file management, transfer tasks, and connection profiles into one desktop workspace.
+## 从源码运行
 
-- SSH sessions pair terminal work naturally with SFTP file panels.
-- FTP/FTPS sessions use a focused file-only workflow.
-- Multiple connections run side by side in tabs without interrupting each other.
-- Uploads, downloads, progress, and errors are managed in one transfer center.
-- Connection profiles, workspace state, and themes are designed for long-term daily use.
+准备 Node.js 22.12 以上版本、npm、Rust stable 和 Tauri 2 的平台依赖。Windows 构建还需要 MSVC C++ 工具链、Windows SDK、CMake、Ninja 和 WebView2。
 
-<p align="center"><img width="900" alt="FileTerm workspace preview" src="./docs/assets/fileterm-dark-light-35deg.png" /></p>
-
-The official release focuses on the most frequent `SSH / SFTP / FTP / FTPS` workflows: reliable remote terminals, file operations, and transfers.
-
-## Core Capabilities
-
-| Capability                  | Description                                                                                                                  |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| SSH profile management      | Create, edit, delete, and group SSH profiles with JSON persistence.                                                          |
-| FTP/FTPS profile management | Uses a connection model kept separate from SSH and supports secure FTP transfers.                                            |
-| SSH terminal                | Powered by xterm.js with input/output, resize, search, clipboard support, and a floating command bar.                        |
-| SFTP file management        | Browse remote directories; read, write, create, delete, rename, and change permissions.                                      |
-| FTP/FTPS file management    | FTP/FTPS sessions with remote browsing, file operations, and resumable transfers.                                            |
-| File editor                 | A Monaco Editor-based two-pane file tree and editor with syntax highlighting, find/replace, encoding, and language controls. |
-| Terminal directory sync     | Keeps the active SSH working directory and file manager in sync.                                                             |
-| Root privilege sync         | Detects `sudo` / `su` in the terminal and synchronizes the file-manager permission context.                                  |
-| Virtualized file list       | Uses virtual scrolling for efficient browsing of large remote directories.                                                   |
-| Transfer center             | Centralized uploads, downloads, resume support, progress, speed, cancellation, and recursive folder transfers.               |
-| Workspace tabs              | Parallel connections, disconnect/reconnect, persisted state, and animated tab transitions.                                   |
-| Command templates           | Grouped quick commands, parameter placeholders, and one-click sending.                                                       |
-| Theme system                | Dark and light themes through tokens, CSS variables, and component skins.                                                    |
-| Remote status monitoring    | Connection status and system-resource summaries.                                                                             |
-| Theme and desktop shell     | Dark and light themes, sidebars, file drawer, focus mode, and dedicated management windows.                                  |
-
-## Technology Stack
-
-| Desktop  | Renderer     | Language          | Terminal | Editor        | Protocols                             | Tooling                |
-| -------- | ------------ | ----------------- | -------- | ------------- | ------------------------------------- | ---------------------- |
-| Tauri v2 | React + Vite | Rust + TypeScript | xterm.js | Monaco Editor | russh/russh-sftp + suppaftp + tokio-* | Cargo + npm workspaces |
-
-```txt
-renderer UI    -> React workspace, tabs, files, terminal
-Tauri bridge   -> typed Rust command/event boundary
-Rust services  -> session lifecycle, storage, update and protocol services
-protocols      -> russh SSH/SFTP, FTP/FTPS, Telnet and Serial adapters
-theme system   -> tokens -> vars -> skins -> terminal colors
-```
-
-## Architecture Principles
-
-```txt
-Renderer UI
-  -> Application State
-    -> Tauri API bridge
-      -> Rust commands/events
-        -> Desktop services
-          -> Session workers
-            -> Protocol clients
-```
-
-- `packages/core` is the single source of truth for domain models.
-- The renderer never accesses SSH, SFTP, or FTP/FTPS protocol clients directly.
-- All system capabilities are exposed through `Rust commands/events -> tauri-api.ts -> renderer`.
-- SSH/SFTP and FTP/FTPS remain separate at controller and protocol layers.
-- Transfer progress enters one transfer system instead of being maintained separately by components.
-
-See [docs/architecture.md](./docs/architecture.md) for the complete architecture map.
-
-## Getting Started from Source
-
-### Requirements
-
-- Node.js >= 22.12.0
-- npm
-- Rust stable, plus the Tauri system dependencies for your platform
-
-On Linux (Ubuntu/Debian) you also need the GTK and WebKit runtimes:
-
-```bash
-# Ubuntu 24.04 and newer
-sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libssl-dev
-
-# On Ubuntu 22.04, replace 4.1 with 4.0
-```
-
-`npm run dev` requires a local graphical session. GTK cannot initialize over plain SSH, on a headless server, or in a Wayland session without XWayland. In those cases the launcher prints the current display environment and troubleshooting hints instead of a bare GTK panic.
-
-### Install and Run
-
-```bash
-npm install
+```powershell
+git clone https://github.com/moshuiNW/fileterm-private.git
+Set-Location fileterm-private
+npm ci
 npm run dev
 ```
 
-`dev`, `build`, and `typecheck` build `@fileterm/core`, `@fileterm/shared`, and `@fileterm/storage` first, since their entry points resolve to `dist/`. No manual build step is needed after a fresh clone.
+[Windows 便携版构建步骤](./docs/installation/zh-CN.md#从源码构建) · [架构说明](./docs/architecture.md) · [测试目录](./tests/README.md) · [协作约定](./AGENTS.md)
 
-### Common Commands
+## 反馈与许可
 
-```bash
-npm run dev
-npm run test
-npm run typecheck
-npm run build
-npm run release:mac
-npm run release:win
-npm run release:linux
-```
+请在[本仓库的 Issues](https://github.com/moshuiNW/fileterm-private/issues) 提供版本号、系统、连接类型和复现步骤。提交前请移除地址、账号、密码、密钥、令牌及其他隐私信息。
 
-### Releases and Updates
-
-- A `vX.Y.Z` tag on a `release/*` commit runs the Tauri-only Release Action and publishes macOS arm64/x64 DMGs and signed updater archives, Windows x64/arm64 NSIS installers and portable executables, and Linux x86_64/arm64 `.deb`, `.rpm`, and `.AppImage` packages plus Arch x86_64/Arch Linux ARM aarch64 `.pkg.tar.zst` packages.
-- The release jobs publish signed Windows installers/portable executables, macOS updater archives, and Linux AppImage/DEB/RPM payloads with `.sig` files. A combined `latest.json` contains architecture- and format-specific entries; clients verify the matching package before updating. Linux payloads are signed after final repacking, including AppImage removal of display libraries that must match the host's Mesa/EGL stack.
-- Configure the repository Actions Secret `TAURI_SIGNING_PRIVATE_KEY` with the Tauri updater private-key contents. Never commit that private key.
-- macOS release bundles use ad-hoc signing without an Apple Developer certificate or notarization. The in-app updater verifies signed `.app.tar.gz` archives, backs up the old app before installation, and restarts after saving transfer checkpoints. Install the app in a writable Applications folder; first launch or a blocked update may require Open Anyway in Privacy & Security. Existing versions without the macOS updater need one manual DMG installation first.
-
-## Repository Layout
-
-```txt
-fileterm/
-  apps/
-    tauri/                   # Tauri + Rust desktop app
-      src/
-        bridge/              # typed Tauri command/event API
-        renderer/            # React workspace UI
-      src-tauri/             # Rust commands, services, sessions, and bundling
-  packages/
-    core/                    # domain types
-    storage/                 # repository abstractions
-    shared/                  # shared constants and utilities
-  docs/
-    architecture.md          # architecture map
-    roadmap.md               # product roadmap
-    plans/                   # active and completed execution plans
-    decisions/               # architecture decisions
-    quality/                 # quality and release checks
-  AGENTS.md                  # map for human and AI collaborators
-```
-
-## Roadmap
-
-Post-release priorities:
-
-1. Keep improving the stability and usability of the `SSH / SFTP / FTP / FTPS` core workflows.
-2. Keep refining the Tauri workspace, session service, and renderer boundaries.
-3. Continue consolidating domain types in `packages/core`.
-4. Improve transfer tasks, errors, themes, terminal input, file drawers, and the desktop shell.
-5. Maintain release quality and distribution for macOS, Windows, and Linux.
-
-See [docs/roadmap.md](./docs/roadmap.md) for the full plan.
-
-## Open Source Components
-
-- [xterm.js](https://xtermjs.org/) for SSH terminal rendering, input/output, and resize handling.
-- [Monaco Editor](https://microsoft.github.io/monaco-editor/) for file editing, syntax highlighting, and search/replace.
-- Bundled fonts and icon fonts: see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for their licenses and sources.
-
-## Contributing
-
-This repository treats the codebase as its record system:
-
-- [AGENTS.md](./AGENTS.md) is the entry map for collaboration.
-- [docs/architecture.md](./docs/architecture.md) records stable architecture facts.
-- [docs/plans/active](./docs/plans/active) contains active cross-layer plans.
-- [docs/decisions](./docs/decisions) records confirmed architecture decisions.
-- [.agents/extensions](./.agents/extensions) contains feature drafts and extension designs.
-
-For a substantial feature, please add or update an active plan before writing code.
-
-## Contributors
-
-Thank you to everyone who makes FileTerm better.
-
-<table>
-  <tr>
-    <td align="center" width="180">
-      <a href="https://github.com/St0ff3l">
-        <img src="https://avatars.githubusercontent.com/St0ff3l?s=120" width="72" height="72" alt="St0ff3l" />
-        <br />
-        <sub><b>St0ff3l</b></sub>
-      </a>
-    </td>
-    <td>Built the Rust/Tauri backend core, including the command/event boundary, session control, file capabilities, and workspace state.</td>
-  </tr>
-  <tr>
-    <td align="center" width="180">
-      <a href="https://github.com/Flashhhhhhzj">
-        <img src="https://avatars.githubusercontent.com/Flashhhhhhzj?s=120" width="72" height="72" alt="Flashhhhhhzj" />
-        <br />
-        <sub><b>Flashhhhhhzj</b></sub>
-      </a>
-    </td>
-    <td>Redesigned and modernized the frontend styling, unified the design language, and shaped theme tokens, component skins, and the visual experience.</td>
-  </tr>
-</table>
-
-## Community
-
-Scan the QR code to join the **FileTerm** WeChat community for usage discussions, feedback, and product updates.
-
-You can also join the QQ group: `534418986`.
-
-![FileTerm WeChat community QR code](./docs/assets/fileterm-wechat-group-qr.png)
-
-## Support the Project
-
-If FileTerm helps you, please consider starring the project on [GitHub](https://github.com/St0ff3l/fileterm):
-
-<a href="https://github.com/St0ff3l/fileterm/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/St0ff3l/fileterm?style=for-the-badge&logo=github&label=Star%20FileTerm"></a>
-
-## License
-
-FileTerm source code is open-sourced under the [MIT License](./LICENSE). Bundled fonts and icon fonts remain under their respective licenses; see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
-
-<p align="right"><a href="#readme-top">Back to top</a></p>
+感谢 St0ff3l 和 FileTerm 原项目贡献者。项目沿用 [MIT 许可](./LICENSE)，第三方组件的许可见[字体与原生依赖](./THIRD_PARTY_NOTICES.md)和[命令补全数据](./THIRD-PARTY-NOTICES.md)。

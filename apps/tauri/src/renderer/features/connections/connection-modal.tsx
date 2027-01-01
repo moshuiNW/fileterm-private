@@ -1,11 +1,10 @@
 import { FormDialogBody } from '../../components/common/dialog/form-dialog-body'
 import { MaterialIcon } from '../../components/common/material-icon/material-icon'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type {
   ConnectionFormMode,
   CreateProfileInput,
   ResourceMonitoringMetric,
-  SerialPortInfo,
   SshConnectionDefaults,
   SshProfile
 } from '@fileterm/core'
@@ -17,7 +16,6 @@ import { useSelectionIndicator } from '../common/use-selection-indicator'
 import { CloseButton } from '../common/close-button'
 import { FeedbackText } from '../common/feedback-text'
 import { StableButtonContent } from '../common/stable-button-content'
-import { waitForMinimumBusyDuration } from '../common/operation-timing'
 import { ConnectionNetworkSection } from './connection-network-section'
 import { ConnectionFilePaneSection } from './connection-file-pane-section'
 import { ConnectionReliabilitySection } from './connection-reliability-section'
@@ -89,16 +87,12 @@ export function ConnectionModal({
     (profile) => profile.id === form.copyPasswordFromProfileId && profile.type === form.type && profile.hasSavedPassword
   )
   const [isSelectingSessionLogDirectory, setIsSelectingSessionLogDirectory] = useState(false)
-  const [serialPorts, setSerialPorts] = useState<SerialPortInfo[]>([])
-  const [isLoadingSerialPorts, setIsLoadingSerialPorts] = useState(false)
-  const [serialPortLoadError, setSerialPortLoadError] = useState<string | null>(null)
   const [serialValidationError, setSerialValidationError] = useState<string | null>(null)
   const [isTestingConnection, setIsTestingConnection] = useState(false)
   const [isTestRetryCoolingDown, setIsTestRetryCoolingDown] = useState(false)
   const [saveConfirmation, setSaveConfirmation] = useState<number | null>(null)
   const [connectionTestSucceeded, setConnectionTestSucceeded] = useState(false)
   const routingMode = getSshRoutingMode(form)
-  const serialPortRefreshInFlightRef = useRef(false)
   const graphical = form.type === 'rdp' || form.type === 'vnc'
   const supportsNetwork =
     graphical || form.type === 'ssh' || form.type === 'sftp' || form.type === 'telnet' || form.type === 'ftp'
@@ -136,17 +130,9 @@ export function ConnectionModal({
     : jumpRoute.error
       ? jumpRouteErrors[jumpRoute.error]
       : null
-  const serialDevicePathPlaceholder =
-    platform === 'darwin'
-      ? '/dev/cu.usbserial / /dev/tty.usbserial'
-      : platform === 'win32'
-        ? 'COM3 / COM4'
-        : platform === 'linux'
-          ? '/dev/ttyUSB0 / /dev/ttyACM0'
-          : 'COM3 / /dev/ttyUSB0 / /dev/cu.usbserial'
-
   useEffect(() => {
     setConnectionTestSucceeded(false)
+    setSerialValidationError(null)
   }, [form])
 
   useEffect(() => {
@@ -205,7 +191,25 @@ export function ConnectionModal({
           }
         : null
 
+  const validateSerialSettings = () => {
+    if (form.type !== 'serial') return true
+    let error: string | undefined
+    const baud = form.baudRate ?? 115200
+    if (!form.devicePath?.trim()) error = t.serialDevicePathRequired
+    else if (!Number.isInteger(baud) || baud <= 0) error = t.serialBaudInvalid
+    else if (baud > 0xffff_ffff) error = t.serialBaudOutOfRange
+    else if ((form.parity === 'mark' || form.parity === 'space') && !supportsExtendedParity)
+      error = isMacOs ? t.serialParityMacRequirement : t.serialParityUnsupported
+    else if (form.rs485Mode === 'half-duplex' && form.flowControl === 'hardware') error = t.serialRs485FlowConflict
+    else if (form.rs485Mode === 'half-duplex' && !supportsBuiltInRs485) error = t.serialRs485Unsupported
+    if (!error) return true
+    setSection('ssh')
+    setSerialValidationError(error)
+    return false
+  }
+
   const handleTestConnection = async () => {
+    if (!validateSerialSettings()) return
     if (form.type === 'ssh' && (jumpRouteError || (routingMode === 'jump' && !jumpRoute.jumpHosts.length))) {
       setSection('network')
       setSerialValidationError(jumpRouteError ?? t.selectJumpHost)
@@ -247,58 +251,6 @@ export function ConnectionModal({
     { value: '60', label: t.resourceMonitoringEvery60Seconds }
   ]
 
-  const refreshSerialPorts = useCallback(async () => {
-    const desktopApi = window.fileterm
-    if (!desktopApi || form.type !== 'serial' || serialPortRefreshInFlightRef.current) {
-      return
-    }
-
-    serialPortRefreshInFlightRef.current = true
-    const refreshStartedAt = performance.now()
-    setIsLoadingSerialPorts(true)
-    setSerialPortLoadError(null)
-    try {
-      const ports = await desktopApi.listSerialPorts()
-      setSerialPorts(
-        [...ports].sort((left, right) => left.portName.localeCompare(right.portName, undefined, { numeric: true }))
-      )
-    } catch (error) {
-      setSerialPortLoadError(error instanceof Error ? error.message : String(error))
-    } finally {
-      await waitForMinimumBusyDuration(refreshStartedAt)
-      serialPortRefreshInFlightRef.current = false
-      setIsLoadingSerialPorts(false)
-    }
-  }, [form.type])
-
-  useEffect(() => {
-    if (form.type !== 'serial') {
-      setSerialPorts([])
-      setSerialPortLoadError(null)
-      return
-    }
-    const stopWatching = window.fileterm?.onSerialPortsChanged((ports) => {
-      setSerialPorts(
-        [...ports].sort((left, right) => left.portName.localeCompare(right.portName, undefined, { numeric: true }))
-      )
-      setSerialPortLoadError(null)
-    })
-    void refreshSerialPorts()
-    const timer = window.setInterval(() => void refreshSerialPorts(), 3000)
-    return () => {
-      stopWatching?.()
-      window.clearInterval(timer)
-    }
-  }, [form.type, refreshSerialPorts])
-
-  const serialPortOptions = serialPorts.map((port) => {
-    const identity = [port.product, port.manufacturer].filter(Boolean).join(' · ')
-    return {
-      value: port.portName,
-      label: identity ? `${port.portName} — ${identity}` : port.portName
-    }
-  })
-
   useEffect(() => {
     if (saveConfirmation === null) return
     const timeout = window.setTimeout(() => setSaveConfirmation(null), 2500)
@@ -329,27 +281,9 @@ export function ConnectionModal({
       setSerialValidationError(t.ftpCertificateFingerprintInvalid)
       return
     }
-    if (form.type === 'serial') {
-      if (form.parity === 'mark' || form.parity === 'space') {
-        if (!supportsExtendedParity) {
-          event.preventDefault()
-          setSection('ssh')
-          setSerialValidationError(isMacOs ? t.serialParityMacRequirement : t.serialParityUnsupported)
-          return
-        }
-      }
-      if (form.rs485Mode === 'half-duplex' && form.flowControl === 'hardware') {
-        event.preventDefault()
-        setSection('ssh')
-        setSerialValidationError(t.serialRs485FlowConflict)
-        return
-      }
-      if (form.rs485Mode === 'half-duplex' && !supportsBuiltInRs485) {
-        event.preventDefault()
-        setSection('ssh')
-        setSerialValidationError(t.serialRs485Unsupported)
-        return
-      }
+    if (!validateSerialSettings()) {
+      event.preventDefault()
+      return
     }
     setSerialValidationError(null)
     setSaveConfirmation(null)
@@ -469,17 +403,11 @@ export function ConnectionModal({
                     hasSavedSuPassword={usesSavedCredentials && hasSavedSuPassword}
                     hasSavedSudoPassword={usesSavedCredentials && hasSavedSudoPassword}
                     isMacOs={isMacOs}
-                    isLoadingSerialPorts={isLoadingSerialPorts}
                     isNetworkDevice={isNetworkDevice}
                     mode={createAdditional ? 'create' : mode}
                     editingType={editingType}
                     protocolDrafts={protocolDrafts}
                     onClearHostFingerprint={onClearHostFingerprint}
-                    refreshSerialPorts={refreshSerialPorts}
-                    serialDevicePathPlaceholder={serialDevicePathPlaceholder}
-                    serialPortLoadError={serialPortLoadError}
-                    serialPortOptions={serialPortOptions}
-                    serialPorts={serialPorts}
                     setForm={setForm}
                     showsNetworkDeviceVendor={showsNetworkDeviceVendor}
                     supportsBuiltInRs485={supportsBuiltInRs485}

@@ -108,6 +108,7 @@
 }
 .n95-toolbar {
   grid-area: 1/2;
+  container: toolset-toolbar / inline-size;
   background: var(--surface-toolbar);
   gap: 4px;
   min-width: 0;
@@ -375,11 +376,9 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+/* Keep the title in the scroll flow so focused controls never pass behind it. */
 .n95-row {
-  position: sticky;
-  top: 0;
   justify-content: space-between;
-  background: var(--surface-panel);
   padding: 5px 0;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -439,13 +438,25 @@
   justify-content: center;
   color: var(--text-muted);
 }
-@container notes95 (width < 900px) {
+@container toolset-toolbar (width < 730px) {
   .n95-inline .n95-progress progress {
     display: none;
   }
 }
+@container toolset-toolbar (width < 660px) {
+  .n95-inline .n95-progress {
+    display: none;
+  }
+}
+@container toolset-toolbar (width < 540px) {
+  .n95-toolbar .n95-find {
+    display: flex;
+  }
+  .n95-inline {
+    display: none;
+  }
+}
 @container notes95 (width < 800px) {
-  .n95-inline .n95-progress,
   .n95-open span {
     display: none;
   }
@@ -464,10 +475,6 @@
     min-width: 29px;
     padding: 0 5px;
   }
-  .n95-toolbar .n95-find {
-    display: flex;
-  }
-  .n95-inline,
   .n95-project > svg {
     display: none;
   }
@@ -485,9 +492,6 @@
   .n95-toolbar .n95-index {
     display: none;
   }
-  .n95-row {
-    position: static;
-  }
   .n95-body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: 36% minmax(0, 1fr);
@@ -500,6 +504,16 @@
     display: none;
   }
 }
+.n95-empty-caption {
+  max-width: 42%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.n95-empty button:first-of-type {
+  color: var(--accent-secondary);
+  background: var(--surface-active);
+}
 @container notes95 (width < 440px) {
   .n95-toolbar .n95-project {
     display: none;
@@ -509,5 +523,12 @@
   }
   .n95-host > .file-tabs-left button {
     padding: 0 3px;
+  }
+  .n95-empty-caption,
+  .n95-toolbar .n95-actions {
+    display: none;
+  }
+  .n95-toolbar[data-compact='true'] .n95-nav .n95-btn {
+    display: none;
   }
 }

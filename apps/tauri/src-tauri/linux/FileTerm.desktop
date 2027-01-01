@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=FileTerm
+Name=InkPier
 Comment=Remote terminal and file management workspace
 Exec=/usr/bin/fileterm %U
 TryExec=/usr/bin/fileterm

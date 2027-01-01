@@ -1,5 +1,6 @@
 import starIcon from '../../assets/icons/system/app-star.svg?raw'
 import terminalIcon from '../../assets/icons/network/app-terminal.svg?raw'
+import serialIcon from '../../assets/icons/network/app-serial.svg?raw'
 import telnetIcon from '../../assets/icons/network/app-telnet.svg?raw'
 import rdpIcon from '../../assets/icons/network/app-rdp.svg?raw'
 import vncIcon from '../../assets/icons/network/app-vnc.svg?raw'
@@ -97,6 +98,7 @@ const sources = {
   brand: terminalIcon,
   terminal: terminalIcon,
   telnet: telnetIcon,
+  serial: serialIcon,
   rdp: rdpIcon,
   vnc: vncIcon,
   grid: gridIcon,

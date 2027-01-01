@@ -616,9 +616,9 @@ export function AppMainWorkspace({ model }: { model: AppViewModel }) {
                 commandPaneWidth={activeCommandPaneWidth}
                 onCommandPaneWidthChange={setActiveCommandPaneWidth}
                 onSetProfileFilePaneMode={setProfileFilePaneMode}
-                onActiveViewChange={(view) => {
-                  if (!activeTab) return
-                  shell.setWorkspaceViews((currentViews) => ({ ...currentViews, [activeTab.id]: view }))
+                onActiveViewChange={(view, id = activeTab?.id) => {
+                  if (!id) return
+                  shell.setWorkspaceViews((currentViews) => ({ ...currentViews, [id]: view }))
                 }}
                 filePanelHeight={activeFilePanelHeight}
                 onFilePanelHeightChange={setActiveFilePanelHeight}

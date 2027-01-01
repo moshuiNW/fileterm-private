@@ -1,3 +1,6 @@
+import { useBottomView } from '../toolsets/toolset-store'
+import { isToolset } from '../toolsets/toolset-model'
+import type { WorkspaceView } from '@fileterm/core'
 import {
   useEffect,
   useRef,
@@ -52,7 +55,7 @@ export function SessionWorkspace({
   onSplitPane,
   onActivatePane,
   onSetPaneWeights,
-  activeView,
+  activeView: requestedView,
   onActiveViewChange,
   filePaneMode,
   onSetProfileFilePaneMode,
@@ -132,8 +135,8 @@ export function SessionWorkspace({
   onSplitPane(paneTabId: string, direction: 'row' | 'column'): void
   onActivatePane(paneTabId: string): void
   onSetPaneWeights(panePath: number[], weights: number[]): void
-  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
-  onActiveViewChange(view: 'file' | 'command' | 'tunnel' | 'tools95'): void
+  activeView: WorkspaceView
+  onActiveViewChange(view: WorkspaceView): void
   filePaneMode: FilePaneMode
   onSetProfileFilePaneMode(profileId: string, mode: FilePaneMode): Promise<void>
   commandPaneWidth: number
@@ -215,6 +218,18 @@ export function SessionWorkspace({
 }) {
   const isFileOnly = activeTab.layout === 'file-only'
   const isTerminalOnly = activeTab.layout === 'terminal-only'
+  const scope =
+    !isTerminalOnly && (activeTab.sessionType === 'ssh' || activeTab.sessionType === 'adb')
+      ? activeTab.sessionType
+      : null
+  const activeView = useBottomView(
+    activeTab.id,
+    scope,
+    activeSession.capabilities?.tunnels === true,
+    requestedView,
+    onActiveViewChange
+  )
+  const emptyBar = !!scope && activeView === 'none' && !isFileOnly
   const setFilePanelHeight = onFilePanelHeightChange
   const [isFilePanelCollapsed, setIsFilePanelCollapsed] = useState(filePanelRatio <= 0 || isWorkspaceFocusMode)
   const [isFilePanelDragging, setIsFilePanelDragging] = useState(false)
@@ -236,7 +251,7 @@ export function SessionWorkspace({
   const isFilePanelEffectivelyCollapsed = isFilePanelCollapsed && !isFileOnly
   const effectiveFilePanelHeight = isFilePanelEffectivelyCollapsed ? 0 : filePanelHeight
   const notes =
-    activeView === 'tools95' &&
+    isToolset(activeView) &&
     (activeTab.sessionType === 'ssh' || activeTab.sessionType === 'adb') &&
     !isFileOnly &&
     !isTerminalOnly
@@ -628,10 +643,14 @@ export function SessionWorkspace({
       style={
         {
           '--file-panel-height':
-            notes && !isFilePanelCollapsed ? notesLayout.panelHeight : `${effectiveFilePanelHeight}px`
+            !isFilePanelCollapsed && emptyBar
+              ? '25px'
+              : notes && !isFilePanelCollapsed
+                ? notesLayout.panelHeight
+                : `${effectiveFilePanelHeight}px`
         } as CSSProperties
       }
-      data-notes-dock={notes || undefined}
+      data-notes-dock={notes || emptyBar || undefined}
     >
       {!isFileOnly ? (
         <div className={`terminal-area has-terminal-dock ${splitRootTab?.paneRoot ? 'is-terminal-split' : ''}`}>
@@ -694,8 +713,8 @@ export function SessionWorkspace({
           ) : null}
         </div>
       ) : null}
-      {notes ? (
-        !notesLayout.compact && !isFilePanelCollapsed && isActive && <NotesResizer />
+      {notes || emptyBar ? (
+        notes && !notesLayout.compact && !isFilePanelCollapsed && isActive && <NotesResizer />
       ) : !isFileOnly && !isTerminalOnly && !isFilePanelCollapsed ? (
         <div
           className="session-split-resizer"

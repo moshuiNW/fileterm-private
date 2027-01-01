@@ -1,82 +1,30 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ConfirmActionDialog } from '../common/confirm-action-dialog'
 import { AppIcon } from '../common/app-icon'
 import { DropdownSelect } from '../common/dropdown-select'
 import { SelectionControl } from '../common/selection-control'
 import { VerticalScrollbar } from '../common/vertical-scrollbar'
-import { readCatalogue, memoId } from './notes-model'
-import { saveMemos, saveProjects, useNotebook } from './notes-store'
+import { useNotebook } from './notes-store'
+import { rememberDraft } from '../toolsets/toolset-store'
+import { basename, templateFor, type ExecutionProject, type ExecutionStep } from './execution-model'
 import {
-  basename,
-  templateFor,
-  type ExecutionConfig,
-  type ExecutionField,
-  type ExecutionProject,
-  type ExecutionStep
-} from './execution-model'
-import { saveExecution, useExecution } from './execution-store'
+  EMPTY_CONFIG,
+  blankProject,
+  canSaveDraft,
+  cloneForEdit,
+  createStepId,
+  duplicateProject,
+  prepareDraft,
+  removeProject,
+  type DraftProject
+} from './project-draft'
+import { ToolsetScroll } from '../toolsets/toolset-dialog'
+import { ProjectImportDialog } from '../toolsets/project-import-dialog'
+import { messageOf } from '../toolsets/toolset-library'
+import { Button } from '../../components/common/button/button'
 import { exportTools95Configuration } from './tools95-export'
 import './tools95-manager-modal.css'
-
-const EMPTY_CONFIG: ExecutionConfig = {
-  version: 1,
-  scriptsRoot: 'D:\\CTF\\95_py',
-  remoteBaseDir: '/tmp/95tools',
-  projects: [],
-  customCommands: {},
-  paramValues: {},
-  autoUploadScript: true,
-  appendCarriageReturn: true
-}
-
-type DraftField = ExecutionField & { _95OriginalKey?: string }
-type DraftProject = {
-  [key: string]: unknown
-  key: string
-  name: string
-  category: string
-  fields: DraftField[]
-  steps: ExecutionStep[]
-}
-
-function createKey(existing: ExecutionProject[]) {
-  const keys = new Set(existing.map((project) => project.key))
-  let key = ''
-  do {
-    key = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-  } while (keys.has(key))
-  return key
-}
-
-function createStepId(steps: ExecutionStep[]) {
-  const ids = new Set(steps.map((step) => step.id))
-  let index = steps.length + 1
-  while (ids.has(`step-${index}`)) index++
-  return `step-${index}`
-}
-
-function blankProject(existing: ExecutionProject[], category = '自定义'): DraftProject {
-  return {
-    key: createKey(existing),
-    name: '',
-    category,
-    fields: [],
-    steps: [{ id: 'step-1', title: '执行步骤 1', commandTemplate: '', notes: '' }]
-  }
-}
-
-function cloneForEdit(config: ExecutionConfig, project: ExecutionProject): DraftProject {
-  return {
-    ...project,
-    fields: project.fields.map((field) => ({ ...field, _95OriginalKey: field.key })),
-    steps: project.steps.map((step) => ({
-      ...step,
-      commandTemplate: templateFor(config, project, step),
-      sourceScript: step.sourceScript ? { ...step.sourceScript } : undefined
-    }))
-  }
-}
 
 function ScrollArea({ children, label }: { children: ReactNode; label: string }) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -91,19 +39,44 @@ function ScrollArea({ children, label }: { children: ReactNode; label: string })
 }
 
 export function Tools95ManagerModal({
+  entry,
   onClose,
   onSelectProject
 }: {
+  entry: 'new' | 'list' | 'import'
   onClose(): void
   onSelectProject(projectKey: string, stepId: string): void
 }) {
-  const { config: storedConfig, error: executionError } = useExecution()
-  const { memos } = useNotebook()
+  const {
+    id,
+    config: storedConfig,
+    name: toolName,
+    data,
+    error: executionError,
+    memos,
+    saving,
+    commit,
+    memory
+  } = useNotebook()
   const config = storedConfig ?? EMPTY_CONFIG
   const [query, setQuery] = useState('')
-  const [draft, setDraft] = useState<DraftProject | null>(null)
-  const [editingOriginalKey, setEditingOriginalKey] = useState<string | null>(null)
-  const [activeStepId, setActiveStepId] = useState('')
+  const [importing, setImporting] = useState(entry === 'import')
+  const [leave, setLeave] = useState<'close' | 'list' | null>(null)
+  const [draft, setDraft] = useState<DraftProject | null>(
+    () => memory.editor?.draft ?? (entry === 'new' ? blankProject(config.projects) : null)
+  )
+  const [original, setOriginal] = useState<DraftProject | null>(() => memory.editor?.original ?? draft)
+  const [base, setBase] = useState(() => memory.editor?.base ?? data)
+  const [editingOriginalKey, setEditingOriginalKey] = useState<string | null>(() => memory.editor?.key ?? null)
+  const [activeStepId, setActiveStepId] = useState(() => memory.editor?.step ?? draft?.steps[0].id ?? '')
+  const dirty = !!draft && draft !== original
+  useLayoutEffect(() => {
+    rememberDraft(
+      id,
+      memory,
+      dirty && draft ? { draft, original, base, key: editingOriginalKey, step: activeStepId } : undefined
+    )
+  }, [dirty, draft, original, base, editingOriginalKey, activeStepId, memory, id])
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [pendingDelete, setPendingDelete] = useState<ExecutionProject | null>(null)
@@ -115,23 +88,34 @@ export function Tools95ManagerModal({
   const searchRef = useRef<HTMLInputElement>(null)
   const isEditing = draft !== null
 
+  function exit(target: 'close' | 'list') {
+    rememberDraft(id, memory)
+    setLeave(null)
+    setDraft(null)
+    setEditingOriginalKey(null)
+    setError('')
+    if (target === 'close') onClose()
+  }
+  function requestExit(target: 'close' | 'list') {
+    if (saving || importing || leave || pendingDelete || pendingFieldDelete || pendingStepDelete) return
+    if (dirty) setLeave(target)
+    else exit(target)
+  }
   useEffect(() => {
-    const hasPendingDelete = pendingDelete || pendingFieldDelete || pendingStepDelete
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || hasPendingDelete) return
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        document.querySelector('.dropdown-select-menu:not([inert])')
+      )
+        return
       event.preventDefault()
-      if (draft) {
-        setDraft(null)
-        setEditingOriginalKey(null)
-        setError('')
-      } else {
-        onClose()
-      }
+      requestExit(draft ? 'list' : 'close')
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [draft, onClose, pendingDelete, pendingFieldDelete, pendingStepDelete])
-
+  })
   useEffect(() => {
     if (isEditing) projectNameRef.current?.focus()
     else dialogRef.current?.focus()
@@ -161,6 +145,8 @@ export function Tools95ManagerModal({
   function openCreate() {
     const next = blankProject(config.projects)
     setDraft(next)
+    setOriginal(next)
+    setBase(data)
     setEditingOriginalKey(null)
     setActiveStepId(next.steps[0].id)
     setError('')
@@ -170,6 +156,8 @@ export function Tools95ManagerModal({
   function openEdit(project: ExecutionProject) {
     const next = cloneForEdit(config, project)
     setDraft(next)
+    setOriginal(next)
+    setBase(data)
     setEditingOriginalKey(project.key)
     setActiveStepId(next.steps[0]?.id ?? '')
     setError('')
@@ -230,193 +218,60 @@ export function Tools95ManagerModal({
     setPendingStepDelete(null)
   }
 
-  function saveDraft() {
-    if (!draft) return
-    const name = draft.name.trim()
-    const key = draft.key.trim()
-    if (!name) return setError('请填写项目名称。')
-    if (!key || (editingOriginalKey !== key && config.projects.some((project) => project.key === key)))
-      return setError('项目标识为空或已被使用，请关闭编辑器后重新创建。')
-    if (!draft.steps.length) return setError('至少保留一个步骤。')
-    const fieldKeys = draft.fields.map((field) => field.key.trim())
-    if (fieldKeys.some((fieldKey) => !fieldKey) || new Set(fieldKeys).size !== fieldKeys.length)
-      return setError('字段名称不能为空且不能重复。')
-    const stepIds = draft.steps.map((item) => item.id.trim())
-    if (stepIds.some((stepId) => !stepId) || new Set(stepIds).size !== stepIds.length)
-      return setError('步骤标识不能为空且不能重复。')
-
-    const normalizedFields = draft.fields.map((field) => {
-      const { _95OriginalKey: originalKey, ...rest } = field
-      const fieldKey = field.key.trim()
-      return {
-        ...rest,
-        key: fieldKey,
-        label: field.label.trim() || fieldKey,
-        defaultValue: String(field.defaultValue ?? ''),
-        default: String(field.defaultValue ?? ''),
-        required: Boolean(field.required),
-        help: String(field.help ?? '').trim(),
-        help_text: String(field.help ?? '').trim(),
-        _95OriginalKey: originalKey
-      }
-    })
-    const savedFields = normalizedFields.map(({ _95OriginalKey: _originalKey, ...field }) => field)
-    const fieldRenames = new Map(
-      normalizedFields
-        .filter((field) => field._95OriginalKey && field._95OriginalKey !== field.key)
-        .map((field) => [field._95OriginalKey as string, field.key])
-    )
-    const inputSchema =
-      draft.input_schema && typeof draft.input_schema === 'object'
-        ? { ...(draft.input_schema as Record<string, unknown>), fields: savedFields }
-        : draft.input_schema
-    const savedSteps = draft.steps.map((item, index) => {
-      const path = item.sourceScript?.relativePath.trim() ?? ''
-      const sourceScript = path
-        ? {
-            ...(item.sourceScript ?? {}),
-            relativePath: path,
-            filename: item.sourceScript?.filename.trim() || basename(path)
-          }
-        : undefined
-      const commandTemplate = item.commandTemplate.replace(/\{([A-Za-z0-9_]+)\}/g, (placeholder, fieldKey: string) =>
-        fieldRenames.has(fieldKey) ? `{${fieldRenames.get(fieldKey)}}` : placeholder
-      )
-      const notes = item.notes.trim()
-      return {
-        ...item,
-        id: stepIds[index],
-        title: item.title.trim() || `步骤 ${index + 1}`,
-        notes,
-        implementation_notes: notes,
-        commandTemplate,
-        command_template: commandTemplate,
-        sourceScript,
-        source_script: sourceScript
-          ? {
-              ...(item.source_script && typeof item.source_script === 'object'
-                ? (item.source_script as Record<string, unknown>)
-                : {}),
-              relative_path: sourceScript.relativePath,
-              filename: sourceScript.filename
-            }
-          : undefined
-      }
-    })
-    const savedProject = {
-      ...draft,
-      key,
-      internal_key: key,
-      name,
-      category: draft.category.trim() || '自定义',
-      fields: savedFields,
-      input_schema: inputSchema,
-      steps: savedSteps
-    } as ExecutionProject
-    const previous = config.projects.find((project) => project.key === editingOriginalKey)
-    const nextProjects = previous
-      ? config.projects.map((project) => (project.key === editingOriginalKey ? savedProject : project))
-      : [savedProject, ...config.projects]
-    const nextCustomCommands = { ...config.customCommands }
-    if (editingOriginalKey) {
-      for (const oldStep of previous?.steps ?? []) delete nextCustomCommands[`${editingOriginalKey}::${oldStep.id}`]
+  async function saveDraft(target?: 'close' | 'list') {
+    if (!draft || saving) return
+    try {
+      if (!canSaveDraft(base, data, editingOriginalKey, draft))
+        throw new Error('项目内容已更新。请保留所需修改，返回列表后重新编辑。')
+      const result = prepareDraft(draft, editingOriginalKey, config, memos)
+      const saved = await commit({ ...data, config: result.config, memos: result.memos })
+      const { key, steps, name } = result.project
+      const selectedStepId = steps.find((item) => item.id === activeStepId)?.id ?? steps[0].id
+      onSelectProject(key, selectedStepId)
+      const refreshed = cloneForEdit(result.config, result.project)
+      setOriginal(refreshed)
+      setDraft(refreshed)
+      setBase(saved)
+      setEditingOriginalKey(key)
+      setActiveStepId(selectedStepId)
+      setNotice(`已保存项目：${name}`)
+      setError('')
+      if (target) exit(target)
+    } catch (reason) {
+      setError(messageOf(reason))
+      setLeave(null)
     }
-    const existingParams = config.paramValues[key] ?? {}
-    const nextParams = { ...existingParams }
-    for (const [oldKey] of fieldRenames) delete nextParams[oldKey]
-    for (const field of normalizedFields) {
-      const oldKey = field._95OriginalKey
-      const newKey = field.key
-      if (oldKey && oldKey !== newKey && existingParams[oldKey] !== undefined)
-        nextParams[newKey] = existingParams[oldKey]
-    }
-    const savedFieldKeys = new Set(normalizedFields.map((field) => field.key))
-    for (const oldField of previous?.fields ?? []) {
-      if (!savedFieldKeys.has(oldField.key) && !fieldRenames.has(oldField.key)) delete nextParams[oldField.key]
-    }
-    const nextConfig: ExecutionConfig = {
-      ...config,
-      projects: nextProjects,
-      customCommands: nextCustomCommands,
-      paramValues: { ...config.paramValues, [key]: nextParams }
-    }
-    const currentStepIds = new Set(savedSteps.map((item) => item.id))
-    const nextMemos = { ...memos }
-    if (editingOriginalKey) {
-      for (const oldStep of previous?.steps ?? []) {
-        if (!currentStepIds.has(oldStep.id)) delete nextMemos[memoId(key, oldStep.id)]
-      }
-    }
-    saveExecution(nextConfig)
-    saveProjects(readCatalogue(nextConfig, true))
-    if (Object.keys(nextMemos).length !== Object.keys(memos).length) saveMemos(nextMemos)
-    const selectedStepId = savedSteps.find((item) => item.id === activeStepId)?.id ?? savedSteps[0].id
-    onSelectProject(key, selectedStepId)
-    const refreshed = cloneForEdit(nextConfig, savedProject)
-    setDraft(refreshed)
-    setEditingOriginalKey(key)
-    setActiveStepId(selectedStepId)
-    setError('')
-    setNotice(`已保存项目：${name}`)
   }
 
-  function copyProject(project: ExecutionProject) {
-    const key = createKey(config.projects)
-    const copy = {
-      ...project,
-      key,
-      internal_key: key,
-      name: `${project.name}（副本）`,
-      fields: project.fields.map((field) => ({ ...field })),
-      steps: project.steps.map((step) => ({
-        ...step,
-        sourceScript: step.sourceScript ? { ...step.sourceScript } : undefined
-      }))
+  async function copyProject(project: ExecutionProject) {
+    if (saving) return
+    try {
+      const copy = duplicateProject(config, project)
+      await commit({ ...data, config: copy.config })
+      setNotice(`已复制项目：${copy.project.name}`)
+      setError('')
+    } catch (reason) {
+      setError(messageOf(reason))
     }
-    const overrides = { ...config.customCommands }
-    for (const step of project.steps) {
-      const oldKey = `${project.key}::${step.id}`
-      if (typeof overrides[oldKey] === 'string') overrides[`${key}::${step.id}`] = overrides[oldKey]
-    }
-    const next: ExecutionConfig = {
-      ...config,
-      projects: [copy, ...config.projects],
-      customCommands: overrides,
-      paramValues: { ...config.paramValues, [key]: { ...(config.paramValues[project.key] ?? {}) } }
-    }
-    saveExecution(next)
-    saveProjects(readCatalogue(next, true))
-    setNotice(`已复制项目：${copy.name}`)
   }
 
-  function confirmDelete() {
-    if (!pendingDelete) return
-    const project = pendingDelete
-    const next: ExecutionConfig = {
-      ...config,
-      projects: config.projects.filter((item) => item.key !== project.key),
-      customCommands: Object.fromEntries(
-        Object.entries(config.customCommands).filter(([key]) => !key.startsWith(`${project.key}::`))
-      ),
-      paramValues: Object.fromEntries(Object.entries(config.paramValues).filter(([key]) => key !== project.key))
+  async function confirmDelete() {
+    if (!pendingDelete || saving) return
+    try {
+      if (!config.projects.includes(pendingDelete)) throw new Error('项目已改变，请重新确认。')
+      await commit({ ...data, ...removeProject(config, pendingDelete, memos) })
+      setPendingDelete(null)
+      setError('')
+      setNotice(`已删除项目：${pendingDelete.name}`)
+    } catch (reason) {
+      setError(messageOf(reason))
     }
-    const nextMemos = { ...memos }
-    project.steps.forEach((item) => delete nextMemos[memoId(project.key, item.id)])
-    saveExecution(next)
-    saveProjects(readCatalogue(next, true))
-    saveMemos(nextMemos)
-    if (editingOriginalKey === project.key) {
-      setDraft(null)
-      setEditingOriginalKey(null)
-    }
-    setPendingDelete(null)
-    setNotice(`已删除项目：${project.name}`)
   }
 
   async function exportConfig() {
     setExporting(true)
     try {
-      const result = await exportTools95Configuration(JSON.stringify(config, null, 2), 'config')
+      const result = await exportTools95Configuration(JSON.stringify(config, null, 2), 'config', toolName)
       setNotice(
         result.kind === 'saved'
           ? `已导出：${result.path}`
@@ -435,22 +290,22 @@ export function Tools95ManagerModal({
     <div
       className="modal-backdrop n95-manager-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) requestExit('close')
       }}
     >
       <section
         ref={dialogRef}
-        className="modal-card manager-modal connection-manager-modal n95-manager-modal"
+        className="modal-card n95-manager-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="95 管理器"
+        aria-label={`${toolName} 管理器`}
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <header className="connection-manager-header n95-manager-header">
+        <header className="n95-manager-header">
           <div className="connection-manager-title">
             <AppIcon name="folder" />
-            <span>95 管理器</span>
+            <span title={`${toolName} 管理器`}>{toolName} 管理器</span>
           </div>
           {!draft ? (
             <>
@@ -459,20 +314,23 @@ export function Tools95ManagerModal({
                 <input
                   ref={searchRef}
                   type="search"
-                  aria-label="筛选95项目"
+                  aria-label={`筛选 ${toolName} 项目`}
                   placeholder="筛选项目、步骤、命令或脚本"
                   value={query}
                   onChange={(event) => setQuery(event.currentTarget.value)}
                 />
               </label>
-              <div className="connection-manager-header-actions">
+              <div className="n95-manager-header-actions">
                 <button type="button" className="n95-manager-primary" onClick={openCreate}>
                   <AppIcon name="plus" /> 新建项目
+                </button>
+                <button type="button" className="n95-manager-button" onClick={() => setImporting(true)}>
+                  <AppIcon name="upload" /> 导入项目
                 </button>
                 <button
                   type="button"
                   className="n95-manager-button"
-                  disabled={exporting}
+                  disabled={exporting || !storedConfig}
                   onClick={() => void exportConfig()}
                 >
                   <AppIcon name="download" /> 导出配置
@@ -482,18 +340,23 @@ export function Tools95ManagerModal({
           ) : (
             <div className="n95-manager-header-actions">
               <span className="n95-manager-crumb">{editingOriginalKey ? '编辑项目' : '新建项目'}</span>
-              <button type="button" className="n95-manager-button" onClick={() => setDraft(null)}>
+              <button type="button" className="n95-manager-button" onClick={() => requestExit('list')}>
                 返回项目列表
               </button>
             </div>
           )}
-          <button type="button" className="n95-manager-close" aria-label="关闭95管理器" onClick={onClose}>
+          <button
+            type="button"
+            className="n95-manager-close"
+            aria-label={`关闭 ${toolName} 管理器`}
+            onClick={() => requestExit('close')}
+          >
             <AppIcon name="close" />
           </button>
         </header>
         {draft ? (
           <div className="n95-manager-editor">
-            <ScrollArea label="95 项目编辑">
+            <ScrollArea label={`${toolName} 项目编辑`}>
               <div className="n95-manager-form">
                 <div className="n95-manager-project-fields">
                   <label className="n95-manager-field">
@@ -732,10 +595,10 @@ export function Tools95ManagerModal({
             </ScrollArea>
             <footer className="n95-manager-footer">
               <span role={error ? 'alert' : 'status'}>{error || notice || executionError}</span>
-              <button type="button" className="n95-manager-button" onClick={() => setDraft(null)}>
+              <button type="button" className="n95-manager-button" onClick={() => requestExit('list')}>
                 取消
               </button>
-              <button type="button" className="n95-manager-primary" onClick={saveDraft}>
+              <button type="button" className="n95-manager-primary" disabled={saving} onClick={() => void saveDraft()}>
                 保存项目
               </button>
             </footer>
@@ -746,15 +609,21 @@ export function Tools95ManagerModal({
               <span>{config.projects.length} 个项目</span>
               <span>{notice || executionError || '创建并维护项目、执行步骤、参数和脚本关联。'}</span>
             </div>
-            <ScrollArea label="95 项目列表">
+            <ScrollArea label={`${toolName} 项目列表`}>
               {visibleProjects.length ? (
                 <div className="n95-manager-list">
                   {visibleProjects.map((project) => (
                     <article className="n95-manager-project-row" key={project.key}>
-                      <button type="button" className="n95-manager-project-name" onClick={() => openEdit(project)}>
+                      <button
+                        type="button"
+                        className="n95-manager-project-name"
+                        title={`${project.name} · ${project.key}`}
+                        onClick={() => openEdit(project)}
+                      >
                         <strong>{project.name}</strong>
                         <span>
-                          {project.category} · {project.steps.length} 步骤 · {project.fields.length} 参数
+                          {project.category} · {project.steps.length} 步骤 · {project.fields.length} 参数 ·{' '}
+                          {project.key}
                         </span>
                       </button>
                       <div className="n95-manager-row-actions">
@@ -780,7 +649,10 @@ export function Tools95ManagerModal({
                           type="button"
                           className="n95-manager-button n95-manager-remove"
                           aria-label={`删除项目 ${project.name}`}
-                          onClick={() => setPendingDelete(project)}
+                          onClick={() => {
+                            setError('')
+                            setPendingDelete(project)
+                          }}
                         >
                           <AppIcon name="trash" />
                           删除
@@ -800,17 +672,52 @@ export function Tools95ManagerModal({
               <button type="button" className="n95-manager-button" onClick={() => void searchRef.current?.focus()}>
                 查找项目
               </button>
-              <button type="button" className="n95-manager-button" onClick={onClose}>
+              <button type="button" className="n95-manager-button" onClick={() => requestExit('close')}>
                 关闭
               </button>
             </footer>
           </>
         )}
       </section>
+      {importing && (
+        <ProjectImportDialog
+          onClose={() => setImporting(false)}
+          onImported={(message, project) => {
+            setImporting(false)
+            setQuery('')
+            setNotice(message)
+            setError('')
+            if (project) onSelectProject(project.key, project.id)
+          }}
+        />
+      )}
+      {leave && (
+        <ConfirmActionDialog
+          backdropClassName="toolset-confirm"
+          title="项目有未保存的修改"
+          description="保存后离开，或放弃此次修改。"
+          confirmLabel="放弃修改"
+          onClose={() => setLeave(null)}
+          onConfirm={() => exit(leave)}
+          isSubmitting={saving}
+          extraActions={
+            <Button variant="primary" onClick={() => void saveDraft(leave)}>
+              保存并离开
+            </Button>
+          }
+        />
+      )}
       {pendingDelete && (
         <ConfirmActionDialog
-          title="删除 95 项目"
-          description={<>确定删除“{pendingDelete.name}”及其步骤、参数和本地笔记吗？此操作无法撤销。</>}
+          backdropClassName="toolset-confirm"
+          title="删除项目"
+          errorMessage={error}
+          isSubmitting={saving}
+          description={
+            <ToolsetScroll label="删除项目的影响">
+              确定从「{toolName}」删除「{pendingDelete.name}」及其步骤、参数和本地笔记吗？此操作无法撤销。
+            </ToolsetScroll>
+          }
           confirmLabel="删除项目"
           onClose={() => setPendingDelete(null)}
           onConfirm={confirmDelete}
@@ -818,8 +725,13 @@ export function Tools95ManagerModal({
       )}
       {pendingFieldDelete && (
         <ConfirmActionDialog
+          backdropClassName="toolset-confirm"
           title="删除参数字段"
-          description={<>确认删除字段「{pendingFieldDelete.key}」？保存项目后会移除对应字段定义和已保存值。</>}
+          description={
+            <ToolsetScroll label="删除字段的影响">
+              确认删除字段「{pendingFieldDelete.key}」？保存项目后会移除对应字段定义和已保存值。
+            </ToolsetScroll>
+          }
           confirmLabel="删除字段"
           onClose={() => setPendingFieldDelete(null)}
           onConfirm={confirmRemoveField}
@@ -827,8 +739,13 @@ export function Tools95ManagerModal({
       )}
       {pendingStepDelete && (
         <ConfirmActionDialog
+          backdropClassName="toolset-confirm"
           title="删除执行步骤"
-          description={<>确认删除步骤「{pendingStepDelete.title}」？保存项目后会一并删除该步骤的本地笔记和命令覆盖。</>}
+          description={
+            <ToolsetScroll label="删除步骤的影响">
+              确认删除步骤「{pendingStepDelete.title}」？保存项目后会一并删除该步骤的本地笔记和命令覆盖。
+            </ToolsetScroll>
+          }
           confirmLabel="删除步骤"
           onClose={() => setPendingStepDelete(null)}
           onConfirm={confirmRemoveStep}

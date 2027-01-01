@@ -2,6 +2,12 @@
 
 FileTerm 采用标准 GitHub 流程：所有功能、修复和版本号更新先通过 Pull Request 合入 `main`；`release/*` 仅保存从 `main` 切出的、用于打包发布的不可变版本快照。
 
+## 墨栈终端 InkPier
+
+moshuiNW 维护的墨栈终端发布 Windows x64 便携版。以下分支、PR、版本同步和标签规则照常执行。推送 `v<version>` 后，工作流检查标签与对应 `release/<version>` 快照、版本文件和发布说明。跨平台签名与容器推送属于下文保留的上游流程，在本仓库跳过。普通 CI 和 PR 测试继续运行。
+
+维护者使用 `FILETERM_PORTABLE_BUILD=1` 构建并验证程序，只将重新编译的 EXE、按清单生成的 ZIP 和 `SHA256SUMS.txt` 上传到本仓库的 Release。使用 `--verify-tag`、`--title "$TAG"`、`--notes` 和 `--generate-notes` 创建草稿，核对后发布并回下载验证。包内不得包含用户配置、凭据或运行日志。未提供签名清单的版本由用户在发布页手动下载。
+
 ## Branch responsibilities
 
 - `main`：最新稳定基线，也是所有常规 Pull Request 的目标分支。

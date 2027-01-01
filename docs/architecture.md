@@ -1,4 +1,6 @@
-# FileTerm 架构规划
+# 墨栈终端 InkPier 架构
+
+本项目由 moshuiNW 从 FileTerm 2.3.4 衍生。对外产品名为 InkPier，保留 npm 包、Rust crate、CLI、IPC、WebView 存储键和桌面应用标识以兼容已有数据。Linux 构建保留原始包名与启动器路径，界面和启动器显示 InkPier。Windows 便携版使用 `InkPier-<version>-windows-x64-portable.exe`，升级重定向只允许同一产品、相同架构和更高版本。下文保留 FileTerm 的历史设计记录。
 
 ## 1. 目标
 
@@ -61,7 +63,8 @@ FileTerm 第一版要解决的是“桌面端远程工作台”的核心闭环�
 - Windows 安装包默认图标使用 `icons/app/windows/classic.ico` 经典银边图；运行时偏好通过 `app_icon/windows.rs` 设置窗口与窗口类图标、托盘，并将当前用户桌面、开始菜单和固定任务栏中的 FileTerm 快捷方式切换到版本/内容指纹唯一的 ICO 文件，再通知 Shell 刷新。旧版本启动后会把仍指向当前 FileTerm 可执行文件的默认快捷方式迁移到新版图标资源，保留快捷方式目标和用户自定义图标。
 - Linux 的 deb、rpm、pacman 静态 PNG 使用经典银边；运行时由 `app_icon/linux.rs` 同步用户级 `FileTerm.desktop` 和匹配 Wayland app ID 的 `com.fileterm.desktop.desktop`，使用带内容指纹的变体路径刷新缓存，并更新启动命令指向 FileTerm、图标仍为默认值的桌面快捷方式。用户自定义图标和符号链接保持不变。开发版不写正式版启动器，deb/Arch 保留 `/usr/bin/fileterm` 包装入口。deb/rpm 显式使用同一桌面模板，CI 对实际解包后的图标内容与入口字段验收。
 - 单一连接导入入口同时支持 `~/.ssh/config`、SSH 配置文本和外部 JSON；导入统一采用 main-process preview plan，renderer 不接收导入 secret。
-- Telnet（RFC 854 基础协商）和 Serial（Rust device handle）终端会话；Serial 设备枚举通过 `app_list_serial_ports` 和 `serial:ports-changed` 经 Tauri bridge 暴露，连接表单同时保留手动设备路径。Serial 的换行、Text/Hex 收发、本地回显、调制解调器控制、X/Y/ZMODEM、Kermit 文件传输和断线策略随 profile/会话边界处理；两者不进入 SFTP、CWD、sudo 或系统指标链路。
+- Telnet（RFC 854 基础协商）和 Serial（Rust device handle）终端会话；Serial 设备枚举通过 `app_list_serial_ports` 和 `serial:ports-changed` 经 Tauri bridge 暴露。Rust 在 Windows 通过 SetupAPI 按 `PortName` 匹配在场设备的本地化名称，仅读取属性，`friendlyName` 只用于显示。表单首次打开和手动刷新时请求快照，之后由 Rust 的单一观察任务通知设备增减、改名及扫描恢复。下拉列表保留原始路径和可用的 USB 身份信息。手动修改路径时清除旧设备身份。Serial 的换行、Text/Hex 收发、本地回显、调制解调器控制、X/Y/ZMODEM、Kermit 文件传输和断线策略随 profile/会话边界处理；两者不进入 SFTP、CWD、sudo 或系统指标链路。
+- 连接编辑器根据窗口宽度平铺可用协议。显示偏好通过现有 UI 状态接口存储，桌面版使用 `connection.hidden-protocols.v1`，Web 版使用 `connection.hidden-protocols.web.v1`。至少保留一个协议，隐藏入口不影响已保存连接或当前草稿的编辑。
 - 桌面端的 RDP 和 VNC 使用各自的连接配置和工作区标签。Rust 会话通过 IronRDP 或 vnc-rs 处理协议，直连、HTTP CONNECT、SOCKS5 和选定 SSH 连接的 TCP 转发均保留目标地址。Tauri 仅向主窗口提供会话代数、二进制画面/GPU 合成指令、输入和可选的文本剪贴板。React 工作区优先使用 WebGL2 渲染（支持 WebCodecs H.264 时 RDP 走 EGFX GPU 指令透传与前端硬解合成，否则自动回退至 Rust 侧解码与 RGBA 脏矩形更新），并可等比适应窗口或按原始尺寸显示。RDP 优先协商可用的 EGFX 图形能力，按协议帧提交更新，并保留传统位图路径。
 - Serial 普通发送等待期间继续接收，复用同一流式解码、日志和终端输出路径；文件传输仍独占协议流。设备打开在 blocking worker 中执行，连接和测试连接共用 15 秒打开等待上限，取消或超时后的迟到句柄负责线路清理。连接列表和首页显示设备、波特率及帧格式摘要。
 - 设置页的 WebDAV 手动配置同步：加密备份包包含连接密码、被引用的代理/隧道定义及其凭据、FileTerm SSH 密钥库中的私钥及已保存口令；上传使用 ETag 检测冲突，下载导入云端密钥但保留本机独有密钥。连接库快照与保存共用 Rust 锁，网络请求和密码等待不持有该锁；恢复及云端合并通过私有备份身份保持重复连接和重复导入的身份稳定，并重映射跳板引用；私有身份不进入对外快照。代理/隧道遇到本地冲突时创建新配置并重映射引用。renderer 仍不接触明文 payload，界面明确要求仅使用可信 HTTPS WebDAV。
@@ -266,7 +269,8 @@ Renderer 只显示遮罩、倒计时和操作反馈，`app_retry_monitoring` 只
 - macOS 菜单栏托盘图标使用 `apps/tauri/src-tauri/icons/tray/macos/template*.png` template 资源（源文件位于 `apps/tauri/assets/icons/trayTemplate.svg`），由 Rust/Tauri backend 设置 template 属性。
 - macOS 主窗口保留原生红黄绿按钮；`tauri*.conf.json` 不保存 traffic-light 坐标。macOS 配置以 `visible: false` 创建主窗口；Rust 恢复窗口尺寸、读取保存的 `uiZoomPercent` 并校准原生布局，renderer 应用主题和偏好、提交首屏后再显示窗口，确保红绿灯和内容都在首次可见帧前就位。从 `NSWindow` 真实 frame 计算顶栏高度（`36 或 48 × uiZoomPercent / 100` 逻辑点，取决于 `compactTabBar`），同步原生标题栏容器，并经按钮 superview 的 AppKit 坐标转换移动三个原生按钮中心。原生 frame/bounds、圆形绘制及横向中心间距保留。原生窗口 update / resize / 退出全屏以及标题栏 frame 通知同步校准，取代页面加载后的定位和 140ms 去抖；布局使用重入保护和几何差异检查，避免重复绘制。缩放偏好缓存于原生布局状态，UI preferences 变更刷新缓存后主动校准，通知回调不读取存储。全屏期间由系统管理自动隐藏标题栏；退出全屏恢复自定义几何。系统共享指示器沿用 AppKit 原生布局，不按私有类名查找或单独搬动；通知观察者在进程退出时移除。Debug、Release、本地打包和 GitHub Actions 共用同一算法，不允许 `debug_assertions` 分支、Release 垂直偏移或 renderer CSS 伪造按钮；精确设计基线见 `docs/design.md` 的“macOS 原生标题栏基线”。
 - Tauri 托盘由 Rust backend 显式创建：macOS 使用独立 template 图标，Windows/Linux 使用应用图标。macOS 可在「设置 → 界面 → 窗口启动」中隐藏菜单栏图标，默认显示；隐藏时仍可从 Dock 图标重新打开主窗口。主窗口与可见子窗口隐藏到托盘后会成组恢复；普通关闭请求与真正退出请求保持分离。
-- 应用更新通过 Rust/Tauri update service 统一管理，renderer 仅经 `Rust commands/events -> tauri-api.ts -> renderer` 查询状态和触发检查；更新通道持久化为 `stable` / `beta`，默认使用 `beta`；稳定版只选择非 prerelease Release，测试版选择 prerelease 与正式版中 SemVer 最新的一项，以便测试版自然升级到正式版。Windows 按选中的 Release tag 动态读取 `latest.json`，安装版按运行架构选择 `windows-x86_64` 或 `windows-aarch64` 的签名 NSIS 安装器，便携版选择对应的 `-portable` 独立签名 EXE；两者复用“下载验签 → 重启更新”界面。便携版通过原程序副本运行专用辅助入口，在取得父进程句柄并确认就绪后请求 Tauri 退出，等待进程结束再安装新版 EXE。发布格式的文件名随版本更新，旧路径保留可启动的 EXE，并通过同目录版本记录转交 MCP、CLI 和 GUI 启动。自定义文件名原地替换。保留 `config` 与 `portable` 标记，替换或启动失败时回滚，更新事务与备份位于程序目录下的独立子目录。旧 Release 缺少便携签名条目时回退到下载页；macOS 发行构建保留 ad-hoc 应用签名，复用 Tauri updater 的签名下载与待安装状态，从同一 `latest.json` 选择 `darwin-aarch64` / `darwin-x86_64` 更新归档；不接入 Apple Developer ID 或公证。安装前等待文件编辑器保存确认，在应用同目录用 `ditto` 保留独立备份，安装失败恢复旧版；成功后保存传输断点、关闭会话并重启。DMG、App Translocation 和不可写目录不执行应用内安装；系统拦截新版时由用户手动放行。首次接入更新器仍需手动安装，旧 Release 缺少 macOS 清单时回退下载页。
+- 应用更新由 Rust/Tauri update service 统一管理。renderer 经 `Rust commands/events → tauri-api.ts → renderer` 查询状态和触发检查。仅查询 `moshuiNW/fileterm-private` 的 Releases，版本显示和比较采用 SemVer，同时识别 `v2.3.4` 和 `private-2.3.4-YYYY-MM-DD-说明` 等标签。同版本的日期、说明和构建元数据变化不会触发更新。默认仅手动检查，`updateRepository` 标记与当前来源相符且用户明确启用自动检查时才在启动后联网。切换通道会清除旧通道提示，不发起检查。若所选发布没有适用的签名清单，显示该发布的下载页入口。应用内下载要求清单中的版本与所选标签一致，资源 URL 属于该仓库和标签，下载后仍经 Tauri 验签。
+- 更新通道持久化为 `stable` / `beta`，默认使用 `beta`；稳定版只选择非 prerelease Release，测试版选择 prerelease 与正式版中 SemVer 最新的一项，以便测试版自然升级到正式版。Windows 按选中的 Release tag 动态读取 `latest.json`，安装版按运行架构选择 `windows-x86_64` 或 `windows-aarch64` 的签名 NSIS 安装器，便携版选择对应的 `-portable` 独立签名 EXE；两者复用“下载验签 → 重启更新”界面。便携版通过原程序副本运行专用辅助入口，在取得父进程句柄并确认就绪后请求 Tauri 退出，等待进程结束再安装新版 EXE。发布格式的文件名随版本更新，旧路径保留可启动的 EXE，并通过同目录版本记录转交 MCP、CLI 和 GUI 启动。自定义文件名原地替换。保留 `config` 与 `portable` 标记，替换或启动失败时回滚，更新事务与备份位于程序目录下的独立子目录。旧 Release 缺少便携签名条目时回退到下载页；macOS 发行构建保留 ad-hoc 应用签名，复用 Tauri updater 的签名下载与待安装状态，从同一 `latest.json` 选择 `darwin-aarch64` / `darwin-x86_64` 更新归档；不接入 Apple Developer ID 或公证。安装前等待文件编辑器保存确认，在应用同目录用 `ditto` 保留独立备份，安装失败恢复旧版；成功后保存传输断点、关闭会话并重启。DMG、App Translocation 和不可写目录不执行应用内安装；系统拦截新版时由用户手动放行。首次接入更新器仍需手动安装，旧 Release 缺少 macOS 清单时回退下载页。
 - Linux AppImage、DEB、RPM 复用签名下载和安装确认，按架构与包类型匹配 `linux-<arch>-<appimage|deb|rpm>`，不跨格式 fallback；DEB/RPM 还须确认当前程序由相应包管理器的 `file-term` 包拥有，防止 Arch 重打包的 DEB 标记误触发安装。AppImage 的签名下载仍走 Tauri，安装额外校验 Type 2 ELF/架构，在原文件所在目录备份和暂存，回读 SHA-256、保留执行权限并刷盘后原子替换；暂存中断不修改原文件，并发变化拒绝覆盖并保留备份；DEB/RPM 通过 Tauri updater 调用系统提权安装，可能要求管理员授权。成功后保存传输断点、停止会话并重启；Arch/pacman、开发态、解包或未确认包归属时继续使用 Release 下载页。Linux 安装前后校验重启路径存在且可执行，不能重启时保持应用运行；包归属查询限时两秒，更新检查限时二十秒，更新网络连接/读取停滞分别限时十五/六十秒。Linux payload 必须在 universal DEB 与 AppImage/zsync 处理完成后签名并合入统一清单。
 - 原生关闭快捷键由 Rust/Tauri backend 统一收口：macOS 使用 `Cmd+Q` 请求应用退出确认、`Cmd+W` 请求关闭当前工作区项/子窗口；Windows/Linux 分别保持 `Alt+F4` 退出与 `Ctrl+W` 关闭窗口语义。最后一个工作区项只触发普通窗口关闭/隐藏，不得直接销毁主窗口；托盘退出和应用退出快捷键必须走同一确认与 transfer journal 清理链路。真正退出前还必须逐个等待独立 Monaco 编辑器完成保存或确认丢弃，任一编辑器取消都会中止 session/transfer shutdown。
 - 主题和语言属于 Rust backend 持久化的 UI preferences；Tauri 应用菜单、托盘菜单与 Windows/Linux 自绘 menubar 必须从同一份 locale 构建并在语言切换后刷新。Linux 不安装 GTK 全局应用菜单，避免它注入每个独立窗口并破坏 renderer 主题。macOS 应用菜单保留 About/Services/Hide/Bring All to Front 等标准角色，但 Quit 仍走 FileTerm 自己的脏编辑器、活动连接和 transfer cleanup 确认链路。资源监控是 SSH 连接配置，关闭后该连接不采集资源数据，工作区仅保留窄侧栏；开启时支持 1/5/15/30/60 秒采样，默认保持 1 秒，用户可按需切换到低频模式。
@@ -707,7 +711,7 @@ SSH/SFTP 和 FTP/FTPS 会在会话建立后上报实际能力，而不是把所�
 ### 10.2 SSH/SFTP 工作区
 
 - 上部：终端
-- 下部：远程文件面板
+- 下部提供文件、命令、隧道和自定义工具集，按会话能力与本机显隐偏好筛选
 - 支持拖动调整比例
 - 支持切换终端全屏或文件全屏
 
@@ -756,6 +760,14 @@ tokens -> theme vars -> component skins -> terminal colors
 - 连接配置保存在 `profiles.json`；SSH profile 只保存 `privateKeyId`。导入的私钥原文存放在 `ssh-keys/{id}.key`，元数据在 `ssh-keys.json`，可选口令在 `ssh-key-secrets.json`。WebDAV/S3 的密码加密备份会包含该密钥库；恢复时在本机加密保存密钥口令，并以合并方式保留本机独有密钥。
 - 产品定位偏向个人/小团队的本地桌面工具，依赖操作系统对应用用户数据目录的权限隔离；不额外引入 `safeStorage`、系统钥匙串或密文存储层，避免跨平台弹窗和钥匙串依赖破坏独立运行体验。
 - 该策略是有意为之，不作为后续安全专项规划。如果未来产品定位转向多用户/企业场景，再重新评估存储安全模型，届时单独出 ADR 决策。
+
+### 12.4 底栏工具集
+
+[工具集类型](../packages/core/src/toolsets.ts)以稳定的 `ToolsetId` 关联标签和数据。内置入口保留 `file`、`command`、`tunnel` 三个标识。SSH 和 ADB 使用同一底栏，本地终端在启用命令栏时显示命令和自定义工具集。FTP 继续使用文件视图。
+
+[IndexedToolsetRepository](../packages/storage/src/toolsets.ts)在当前 WebView 或浏览器来源的 IndexedDB `fileterm.toolsets` 中维护两张表。`toolbar` 保存共享顺序、名称、显隐和迁移标记。`toolsets` 按标识分别保存项目配置、旧目录和笔记。首次读取时，如果没有已提交的列表，将旧版 localStorage 内容和 `toolset:95` 一起写入。保留旧键用于恢复。创建和删除在同一事务中更新两张表，排序和重命名只写列表。
+
+[渲染层](../apps/tauri/src/renderer/features/toolsets/toolset-library.ts)按需加载内容，提交时校验版本，通过同源 BroadcastChannel 通知其他窗口重新读取。连续输入只保留写入中的版本和最新待写版本。会话按工作区标签与工具集保存筛选、滚动和草稿，最近一次选择按工具集写入 localStorage。支持 Web Locks 的运行环境可跨窗口保护未保存的项目草稿。桌面导出调用 Tauri 保存对话框，浏览器走本地下载。操作步骤和覆盖范围见[底栏工具集回归](./quality/bottom-toolsets.md)。
 
 ## 13. 状态管理
 

@@ -10,6 +10,9 @@ use crate::runtime::AppHandle;
 use serde::Serialize;
 use tokio::time::timeout;
 
+#[cfg(target_os = "windows")]
+mod windows;
+
 const SCAN_TIMEOUT: Duration = Duration::from_secs(5);
 const WATCH_INTERVAL: Duration = Duration::from_secs(3);
 
@@ -17,6 +20,8 @@ const WATCH_INTERVAL: Duration = Duration::from_secs(3);
 #[serde(rename_all = "camelCase")]
 pub struct SerialPortSnapshot {
     pub port_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub friendly_name: Option<String>,
     pub port_type: String,
     pub manufacturer: Option<String>,
     pub product: Option<String>,
@@ -26,33 +31,42 @@ pub struct SerialPortSnapshot {
 }
 
 pub async fn list() -> Result<Vec<SerialPortSnapshot>, String> {
-    let scan_result = timeout(
-        SCAN_TIMEOUT,
-        crate::runtime::spawn_blocking(tokio_serial::available_ports),
-    )
-    .await
-    .map_err(|_| "串口设备扫描超时".to_string())?;
-    let ports = scan_result
+    timeout(SCAN_TIMEOUT, crate::runtime::spawn_blocking(scan))
+        .await
+        .map_err(|_| "串口设备扫描超时".to_string())?
         .map_err(|error| format!("串口设备扫描失败：{error}"))?
-        .map_err(|error| format!("串口设备扫描失败：{error}"))?;
-    Ok(ports.into_iter().map(map_serial_port_info).collect())
 }
 
-/// Start a process-lifetime watcher. The connection modal still performs a
-/// direct refresh for the initial state and as a fallback; this event makes a
-/// cable insertion/removal visible while the modal is already open without
-/// requiring renderer-only polling to be the sole source of truth.
+fn scan() -> Result<Vec<SerialPortSnapshot>, String> {
+    let mut ports: Vec<_> = tokio_serial::available_ports()
+        .map_err(|error| format!("串口设备扫描失败：{error}"))?
+        .into_iter()
+        .filter(|port| !port.port_name.trim().is_empty())
+        .map(map_serial_port_info)
+        .collect();
+    #[cfg(target_os = "windows")]
+    windows::add_friendly_names(&mut ports);
+
+    // Enumeration order is not stable. Include display name changes in hot-plug events.
+    ports.sort_by(|a, b| a.port_name.cmp(&b.port_name));
+    Ok(ports)
+}
+
+/// The picker requests the initial list and explicit refreshes. This watcher
+/// is the only recurring scan, including when multiple windows are open.
 pub fn start_watcher(app: &AppHandle) {
     let app = app.clone();
     crate::runtime::spawn(async move {
         let mut previous = None;
         loop {
             if let Ok(ports) = list().await {
-                let next = fingerprint(&ports);
-                if previous.as_deref() != Some(next.as_str()) {
+                if previous.as_ref() != Some(&ports) {
                     let _ = app.emit("serial:ports-changed", &ports);
-                    previous = Some(next);
+                    previous = Some(ports);
                 }
+            } else {
+                // Announce recovery even when the list itself didn't change.
+                previous = None;
             }
             tokio::time::sleep(WATCH_INTERVAL).await;
         }
@@ -78,6 +92,7 @@ pub(crate) fn map_serial_port_info(port: tokio_serial::SerialPortInfo) -> Serial
 
     SerialPortSnapshot {
         port_name: port.port_name,
+        friendly_name: None,
         port_type: port_type.to_string(),
         manufacturer,
         product,
@@ -87,22 +102,5 @@ pub(crate) fn map_serial_port_info(port: tokio_serial::SerialPortInfo) -> Serial
     }
 }
 
-fn fingerprint(ports: &[SerialPortSnapshot]) -> String {
-    let mut values = ports
-        .iter()
-        .map(|port| {
-            format!(
-                "{}|{}|{}|{}|{}|{}|{}",
-                port.port_name,
-                port.port_type,
-                port.manufacturer.as_deref().unwrap_or_default(),
-                port.product.as_deref().unwrap_or_default(),
-                port.serial_number.as_deref().unwrap_or_default(),
-                port.vendor_id.unwrap_or_default(),
-                port.product_id.unwrap_or_default(),
-            )
-        })
-        .collect::<Vec<_>>();
-    values.sort_unstable();
-    values.join("\n")
-}
+#[cfg(test)]
+mod tests;

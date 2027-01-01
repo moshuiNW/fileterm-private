@@ -186,30 +186,62 @@ pub async fn app_export_connections(app: AppHandle, format: String) -> Result<bo
     }
 }
 
+#[cfg(any(feature = "desktop", test))]
+fn toolset_export_labels(name: Option<&str>, notes: bool) -> (String, String) {
+    let name = name
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("95");
+    let safe: String = name
+        .chars()
+        .take(48)
+        .map(|c| {
+            if c < ' ' || r#"<>:"/\|?*"#.contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    if notes {
+        (
+            format!("导出 {name} 步骤笔记"),
+            format!("fileterm-{safe}-notes.json"),
+        )
+    } else {
+        let suffix = if safe == "95" {
+            "tools-config"
+        } else {
+            "-config"
+        };
+        (
+            format!("导出 {name} 完整配置"),
+            format!("fileterm-{safe}{suffix}.json"),
+        )
+    }
+}
+
 pub async fn app_export_tools95_config(
     app: AppHandle,
     config_json: String,
+    toolset_name: Option<String>,
 ) -> Result<Option<String>, AppError> {
     if app.is_web() {
         return Err(AppError::Command(
-            "网页模式请通过浏览器下载 95 扩展配置".to_string(),
+            "网页模式请通过浏览器下载工具集配置".to_string(),
         ));
     }
     let parsed: Value = serde_json::from_str(&config_json)
-        .map_err(|error| AppError::Command(format!("95 扩展配置 JSON 无效: {error}")))?;
+        .map_err(|error| AppError::Command(format!("工具集配置 JSON 无效: {error}")))?;
     #[cfg(feature = "desktop")]
     {
+        let (title, filename) = toolset_export_labels(
+            toolset_name.as_deref(),
+            parsed.get("schema").and_then(Value::as_str) == Some("fileterm-95-notes/v1"),
+        );
         let Some(target) = rfd::AsyncFileDialog::new()
-            .set_title(if parsed.get("schema").and_then(Value::as_str) == Some("fileterm-95-notes/v1") {
-                "导出 95 步骤笔记"
-            } else {
-                "导出 95 完整配置"
-            })
-            .set_file_name(if parsed.get("schema").and_then(Value::as_str) == Some("fileterm-95-notes/v1") {
-                "fileterm-95-notes.json"
-            } else {
-                "fileterm-95tools-config.json"
-            })
+            .set_title(title)
+            .set_file_name(filename)
             .add_filter("JSON 配置", &["json"])
             .save_file()
             .await
@@ -218,12 +250,12 @@ pub async fn app_export_tools95_config(
         };
         tokio::fs::write(target.path(), config_json.as_bytes())
             .await
-            .map_err(|error| AppError::Storage(format!("无法写入 95 配置文件: {error}")))?;
+            .map_err(|error| AppError::Storage(format!("无法写入工具集配置文件: {error}")))?;
         Ok(Some(target.path().to_string_lossy().into_owned()))
     }
     #[cfg(not(feature = "desktop"))]
     {
-        let _ = (config_json, parsed);
+        let _ = (config_json, parsed, toolset_name);
         Err(AppError::Command(
             "当前构建不支持本地导出保存对话框".to_string(),
         ))
@@ -362,4 +394,24 @@ pub async fn app_download_s3_backup(
         }
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod toolset_export_tests {
+    use super::toolset_export_labels;
+
+    #[test]
+    fn filenames_keep_legacy_defaults_and_sanitize_custom_names() {
+        assert_eq!(
+            toolset_export_labels(None, false).1,
+            "fileterm-95tools-config.json"
+        );
+        assert_eq!(
+            toolset_export_labels(Some(" 96 "), false).1,
+            "fileterm-96-config.json"
+        );
+        let (title, filename) = toolset_export_labels(Some("交付/验收?"), true);
+        assert_eq!(title, "导出 交付/验收? 步骤笔记");
+        assert_eq!(filename, "fileterm-交付_验收_-notes.json");
+    }
 }

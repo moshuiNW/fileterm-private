@@ -1,43 +1,10 @@
+import type { ExecutionConfig, ExecutionProject, ExecutionStep } from '@fileterm/core'
+export type { ExecutionConfig, ExecutionField, ExecutionProject, ExecutionStep } from '@fileterm/core'
 import { readCatalogue } from './notes-model'
 
 export const EXECUTION_KEY = 'fileterm.extension.tools95.v1'
 export const DEFAULT_SCRIPTS_ROOT = 'D:\\CTF\\95_py'
 export const DEFAULT_REMOTE_BASE_DIR = '/tmp/95tools'
-
-export type ExecutionField = {
-  key: string
-  label: string
-  defaultValue: string
-  required: boolean
-  [key: string]: unknown
-}
-export type ExecutionStep = {
-  id: string
-  title: string
-  commandTemplate: string
-  notes: string
-  sourceScript?: { relativePath: string; filename: string }
-  [key: string]: unknown
-}
-export type ExecutionProject = {
-  key: string
-  name: string
-  category: string
-  fields: ExecutionField[]
-  steps: ExecutionStep[]
-  [key: string]: unknown
-}
-export type ExecutionConfig = {
-  version: 1
-  scriptsRoot: string
-  remoteBaseDir: string
-  projects: ExecutionProject[]
-  customCommands: Record<string, string>
-  paramValues: Record<string, Record<string, string>>
-  autoUploadScript: boolean
-  appendCarriageReturn: boolean
-  [key: string]: unknown
-}
 
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}

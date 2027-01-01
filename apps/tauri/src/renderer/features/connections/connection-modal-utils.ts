@@ -145,6 +145,32 @@ export function connectionProtocolKey(form: CreateProfileInput): string {
   return form.type === 'ssh' && form.authType === 'sshConfig' ? SSH_CONFIG_CONNECTION_TYPE : form.type
 }
 
+export function connectionProtocolPreferences(
+  available: readonly string[],
+  saved: unknown,
+  form: CreateProfileInput,
+  fresh: boolean
+) {
+  const excluded = Array.isArray(saved) ? available.filter((value) => saved.includes(value)) : []
+  const first = available.find((value) => !excluded.includes(value))
+  // Discard a damaged preference that would leave no visible choices.
+  const hidden = first ? excluded : []
+  const selectFirst =
+    fresh &&
+    connectionProtocolKey(form) === 'ssh' &&
+    hidden.includes('ssh') &&
+    !form.name &&
+    !form.host &&
+    !form.username &&
+    !form.password &&
+    !form.privateKeyId &&
+    !form.privateKeyPath &&
+    !form.copyPasswordFromProfileId &&
+    !form.note &&
+    !form.tags?.length
+  return { hidden, initial: selectFirst ? first : undefined }
+}
+
 export function switchConnectionProtocolDraft(
   drafts: Map<string, CreateProfileInput>,
   current: CreateProfileInput,

@@ -1040,3 +1040,23 @@ test('desktop renderer executes pre-parsed GPU packets without re-parsing', asyn
   assert.deepEqual({ ...result }, { generation: 5, width: 800, height: 600, hasMore: true })
   renderer.dispose()
 })
+
+test('hidden protocol choices respect the current platform and preserve existing drafts', () => {
+  const { connectionProtocolPreferences } = load('connections/connection-modal-utils.ts')
+  const available = ['ssh', 'telnet', 'serial', 'ssh-config']
+  const saved = ['unknown', 'ssh', 'rdp', 'ssh', 'telnet']
+  const ssh = { type: 'ssh', name: '', host: '', username: '' }
+  const next = (form = ssh, fresh = true) => connectionProtocolPreferences(available, saved, form, fresh)
+  assert.deepEqual(Array.from(next().hidden), ['ssh', 'telnet'])
+  assert.equal(next().initial, 'serial')
+  assert.equal(next(ssh, false).initial, undefined)
+  for (const field of ['name', 'host', 'password', 'privateKeyPath', 'copyPasswordFromProfileId', 'note']) {
+    assert.equal(next({ ...ssh, [field]: 'editing' }).initial, undefined, field)
+  }
+  assert.equal(next({ ...ssh, authType: 'sshConfig' }).initial, undefined)
+  for (const damaged of [null, 3, 'ssh', { ssh: true }, available]) {
+    const result = connectionProtocolPreferences(available, damaged, ssh, true)
+    assert.deepEqual(Array.from(result.hidden), [])
+    assert.equal(result.initial, undefined)
+  }
+})

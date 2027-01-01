@@ -7,35 +7,40 @@ use std::{
 
 pub(super) const REDIRECT: &str = "next-executable";
 
-fn release_name(name: &str) -> Option<(Version, &str)> {
-    let (version, arch) = name
-        .strip_prefix("FileTerm-")?
+// Keep legacy command paths working. A redirect must stay within its
+// original product and architecture, even when both builds share a folder.
+fn release_name(name: &str) -> Option<(&str, Version, &str)> {
+    let (product, rest) = name.split_once('-')?;
+    if !matches!(product, "InkPier" | "FileTerm") {
+        return None;
+    }
+    let (version, arch) = rest
         .strip_suffix("-portable.exe")?
         .rsplit_once("-windows-")?;
     if !matches!(arch, "x64" | "arm64") {
         return None;
     }
-    Some((Version::parse(version).ok()?, arch))
+    Some((product, Version::parse(version).ok()?, arch))
 }
 
 pub(super) fn is_successor(source: &str, target: &str) -> bool {
     match (release_name(source), release_name(target)) {
-        (Some((old, old_arch)), Some((new, new_arch))) => {
-            old_arch == new_arch && new.cmp_precedence(&old).is_gt()
+        (Some((old_product, old, old_arch)), Some((new_product, new, new_arch))) => {
+            old_product == new_product && old_arch == new_arch && new.cmp_precedence(&old).is_gt()
         }
         _ => false,
     }
 }
 
 pub(super) fn updated_name(source: &str, version: &str) -> Result<Option<String>, String> {
-    let Some((old_version, arch)) = release_name(source) else {
+    let Some((product, old_version, arch)) = release_name(source) else {
         return Ok(None);
     };
     let version = Version::parse(version).map_err(|error| format!("更新版本号无效: {error}"))?;
     Ok(version
         .cmp_precedence(&old_version)
         .is_gt()
-        .then(|| format!("FileTerm-{version}-windows-{arch}-portable.exe")))
+        .then(|| format!("{product}-{version}-windows-{arch}-portable.exe")))
 }
 
 fn redirect_path(executable: &Path) -> PathBuf {

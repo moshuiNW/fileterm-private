@@ -136,7 +136,7 @@ export async function executeStep(input: {
   if (!context.onSendTerminalCommand || context.isBusy) throw new Error('终端当前不可发送。')
   const ids = resolveExecutionTargets(context, scope, selected)
   if (!ids.length) throw new Error('请选择已连接的终端。')
-  if (ids.some((id) => activeRuns.has(id))) throw new Error('目标终端已有 95 发送任务，请等待完成。')
+  if (ids.some((id) => activeRuns.has(id))) throw new Error('目标终端已有发送任务，请等待完成。')
   ids.forEach((id) => activeRuns.add(id))
   try {
     const assertConnected = async () => {

@@ -17,7 +17,22 @@ if (!repository || !tag) {
   throw new Error('GITHUB_REPOSITORY and GITHUB_REF_NAME are required to create latest.json.')
 }
 
-const version = tag.replace(/^v/, '')
+// Keep the original tag in asset URLs. A dated private release still
+// advertises the same plain version as the packaged application.
+function manifestVersion(tag) {
+  if (!tag.startsWith('private-')) return tag.replace(/^v/i, '')
+  const match = tag.match(/^private-v?(\d+\.\d+\.\d+)(?:-(\d{4}-\d{2}-\d{2})(?:-.*)?)?$/i)
+  if (!match) throw new Error('Invalid FileTerm private release tag.')
+  if (match[2]) {
+    const date = new Date(match[2])
+    if (Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== match[2]) {
+      throw new Error('Invalid date in FileTerm private release tag.')
+    }
+  }
+  return match[1]
+}
+
+const version = manifestVersion(tag)
 const platforms = {}
 for (const directory of bundleDirectories) {
   const bundleDirectory = path.resolve(directory)
@@ -85,7 +100,7 @@ for (const directory of bundleDirectories) {
 
 const manifest = {
   version,
-  notes: process.env.FILETERM_UPDATE_NOTES ?? `FileTerm ${version}`,
+  notes: process.env.FILETERM_UPDATE_NOTES ?? `InkPier ${version}`,
   pub_date: new Date().toISOString(),
   platforms
 }

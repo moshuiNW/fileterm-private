@@ -1,6 +1,8 @@
 node_modules/
 **/node_modules/
 /LOCAL_TEST_TOOLS.md
+/FileTerm*portable.exe
+/InkPier*portable.exe
 
 dist/
 apps/tauri/dist/

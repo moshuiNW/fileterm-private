@@ -17,7 +17,7 @@ import {
 } from './execution-model'
 import { executeStep, resolveExecutionTargets, type ExecutionContext } from './execution-service'
 import { handleExecutionShortcut } from './execution-shortcut'
-import { updateExecution } from './execution-store'
+import { useNotebook } from './notes-store'
 import './execution-controls.css'
 
 const NO_TARGETS: NonNullable<ExecutionContext['sendTargets']> = []
@@ -37,6 +37,7 @@ export function ExecutionControls({
   context: ExecutionContext
   notify(message: string): void
 }) {
+  const { updateExecution } = useNotebook()
   const [scope, setScope] = useState<SendScope>('current')
   const [selected, setSelected] = useState<string[]>([])
   const [editing, setEditing] = useState(false)

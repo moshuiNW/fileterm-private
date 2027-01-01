@@ -151,7 +151,10 @@ fn normalize_external_profile(raw: &Value, fallback_name: &str) -> Result<Value,
         .get("port")
         .and_then(Value::as_u64)
         .unwrap_or_else(|| default_port(&kind));
-    if kind != "serial" && kind != "adb" && (valid_host(&host).is_none() || !(1..=65535).contains(&port)) {
+    if kind != "serial"
+        && kind != "adb"
+        && (valid_host(&host).is_none() || !(1..=65535).contains(&port))
+    {
         return Err("缺少有效 Host 或 Port".to_string());
     }
     if kind == "serial" && safe_string(source.get("devicePath")).is_empty() {

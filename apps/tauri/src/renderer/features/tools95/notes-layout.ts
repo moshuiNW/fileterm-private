@@ -22,16 +22,25 @@ function write(key: string, value: unknown) {
   }
 }
 
-export function readChoice() {
-  const last = read(CHOICE_KEY)
+const choiceKey = (toolsetId?: string) => (toolsetId ? `${CHOICE_KEY}.${toolsetId}` : CHOICE_KEY)
+export function readChoice(toolsetId?: string, fallback?: { key: string; id: string }) {
+  const last = read(choiceKey(toolsetId)) ?? fallback
   return {
     key: typeof last?.key === 'string' ? (last.key as string) : '',
     id: typeof last?.id === 'string' ? (last.id as string) : ''
   }
 }
 
-export function rememberChoice(key: string, id: string) {
-  write(CHOICE_KEY, { key, id })
+export function rememberChoice(key: string, id: string, toolsetId?: string) {
+  write(choiceKey(toolsetId), { key, id })
+}
+
+export function forgetChoice(toolsetId: string) {
+  try {
+    localStorage.removeItem(choiceKey(toolsetId))
+  } catch {
+    /* A deleted id is never reused. */
+  }
 }
 
 export function clampNotesHeight(value: number, available: number) {

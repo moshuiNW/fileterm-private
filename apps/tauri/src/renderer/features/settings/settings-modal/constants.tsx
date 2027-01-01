@@ -1,3 +1,4 @@
+import { FILETERM_PROJECT_URL } from '@fileterm/shared'
 import { useEffect, useState } from 'react'
 import type { MaterialIconName } from '../../../components/common/material-icon/material-icon'
 import {
@@ -103,7 +104,7 @@ export type ThemePresetFamily = 'fileterm' | 'codex' | Iterm2ThemePresetId
 export type ThemePresetVariant = ThemeConfig['variant']
 
 export const THEME_HEX_COLOR_PATTERN = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i
-export const FILETERM_CLI_SKILL_URL = 'https://github.com/St0ff3l/fileterm/blob/main/docs/fileterm-cli.md'
+export const FILETERM_CLI_SKILL_URL = FILETERM_PROJECT_URL + '/blob/main/docs/fileterm-cli.md'
 
 export const ANSI_COLOR_NAMES: TerminalAnsiColorName[] = [
   'black',

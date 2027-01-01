@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import http from 'node:http'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 
 const repoRoot = new URL('../../', import.meta.url)
 const fixtureScript = new URL('./ai-copilot-fixture-provider.mjs', import.meta.url)
@@ -84,7 +85,7 @@ async function waitForExit(child) {
 
 const port = await reserveLoopbackPort()
 const baseUrl = `http://127.0.0.1:${port}`
-const child = spawn(process.execPath, [fixtureScript.pathname], {
+const child = spawn(process.execPath, [fileURLToPath(fixtureScript)], {
   cwd: repoRoot,
   env: { ...process.env, FILETERM_AI_FIXTURE_PORT: String(port) },
   stdio: ['ignore', 'pipe', 'pipe']

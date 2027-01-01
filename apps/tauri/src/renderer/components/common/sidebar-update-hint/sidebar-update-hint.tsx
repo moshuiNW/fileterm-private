@@ -1,3 +1,4 @@
+import { filetermReleaseUrl } from '@fileterm/shared'
 import { useEffect, useState } from 'react'
 import type { AppUpdateStatus } from '@fileterm/core'
 import { MaterialIcon, type MaterialIconName } from '../material-icon/material-icon'
@@ -40,7 +41,7 @@ export function SidebarUpdateHint({ active, collapsed = false }: { active: boole
         if (updateStatus.isPortable) {
           setPortableUpdateDialogOpen(true)
         } else {
-          void openExternalUrl(updateStatus.releaseUrl ?? 'https://github.com/St0ff3l/fileterm/releases')
+          void openExternalUrl(filetermReleaseUrl(updateStatus.releaseTag))
         }
       } else {
         void desktopApi?.downloadUpdate()
@@ -94,7 +95,7 @@ export function SidebarUpdateHint({ active, collapsed = false }: { active: boole
           onClose={() => setPortableUpdateDialogOpen(false)}
           onOpenReleasePage={() => {
             if (import.meta.env.DEV && !updateStatus?.isPortable) return
-            void openExternalUrl(updateStatus?.releaseUrl ?? 'https://github.com/St0ff3l/fileterm/releases')
+            void openExternalUrl(filetermReleaseUrl(updateStatus?.releaseTag))
           }}
         />
       ) : null}

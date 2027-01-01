@@ -1,8 +1,8 @@
 [package]
 name = "fileterm"
-version = "2.3.4"
-description = "FileTerm desktop workspace"
-authors = ["FileTerm"]
+version = "2.4.0"
+description = "InkPier desktop workspace"
+authors = ["moshuiNW", "FileTerm contributors"]
 edition = "2021"
 default-run = "fileterm"
 
@@ -157,6 +157,7 @@ windows = { version = "0.62", features = [
 ] }
 windows-sys = { version = "0.61", features = [
   "Win32_Devices_Communication",
+  "Win32_Devices_DeviceAndDriverInstallation",
   "Win32_Foundation",
   "Win32_Graphics_Dwm",
   "Win32_NetworkManagement_IpHelper",

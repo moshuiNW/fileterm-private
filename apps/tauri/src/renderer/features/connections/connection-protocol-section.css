@@ -8,3 +8,88 @@
 .connection-protocol legend {
   color: var(--text-primary);
 }
+
+.connection-protocol__heading {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.connection-protocol__tabs.ft-segmented-control {
+  flex-wrap: wrap;
+  container: protocol-tabs / inline-size;
+  font-size: var(--ui-font-size-12px, 12px);
+}
+
+.connection-protocol__tabs.ft-segmented-control > label.ft-segmented-control__option {
+  flex: 1 0 var(--protocol-basis, auto);
+  min-width: min-content;
+  white-space: nowrap;
+}
+
+/* Reserve room for icons and labels on one line. Below that, distribute
+   choices across two rows, with three columns on very narrow screens. */
+@container protocol-tabs (width < 66em) {
+  [data-protocol-count='9'] .ft-segmented-control__option {
+    --protocol-basis: calc(20% - 4px);
+  }
+}
+
+@container protocol-tabs (width < 59em) {
+  [data-protocol-count='8'] .ft-segmented-control__option {
+    --protocol-basis: calc(25% - 4px);
+  }
+}
+
+@container protocol-tabs (width < 53em) {
+  [data-protocol-count='7'] .ft-segmented-control__option {
+    --protocol-basis: calc(25% - 4px);
+  }
+}
+
+@container protocol-tabs (width < 46em) {
+  [data-protocol-count='6'] .ft-segmented-control__option {
+    --protocol-basis: calc(100% / 3 - 4px);
+  }
+}
+
+@container protocol-tabs (width < 36em) {
+  .connection-protocol__tabs .ft-segmented-control__option {
+    --protocol-basis: calc(100% / 3 - 4px);
+  }
+}
+
+@container protocol-tabs (width < 27em) {
+  .connection-protocol__tabs .ft-segmented-control__option {
+    --protocol-basis: calc(50% - 4px);
+  }
+}
+
+.connection-protocol__preferences:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.connection-protocol__checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr));
+  gap: 4px;
+  color: var(--text-primary);
+}
+
+.connection-protocol__checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-height-sm);
+  cursor: pointer;
+}
+
+.connection-protocol__tabs .app-icon {
+  flex-shrink: 0;
+}

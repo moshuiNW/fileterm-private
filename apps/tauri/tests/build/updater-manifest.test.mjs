@@ -12,15 +12,15 @@ test('Windows manifest separates installer and portable signed payloads', async 
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'fileterm-updater-'))
   try {
     for (const [name, signature] of [
-      ['FileTerm-9.0.0-windows-x64-setup.exe', 'installer-signature'],
-      ['FileTerm-9.0.0-windows-x64-portable.exe', 'portable-signature']
+      ['InkPier-9.0.0-windows-x64-setup.exe', 'installer-signature'],
+      ['InkPier-9.0.0-windows-x64-portable.exe', 'portable-signature']
     ]) {
       await fs.writeFile(path.join(directory, name), 'payload')
       await fs.writeFile(path.join(directory, `${name}.sig`), signature)
     }
-    const run = () =>
+    const run = (tag = 'v9.0.0') =>
       spawnSync(process.execPath, [fileURLToPath(script), directory], {
-        env: { ...process.env, GITHUB_REPOSITORY: 'St0ff3l/fileterm', GITHUB_REF_NAME: 'v9.0.0' },
+        env: { ...process.env, GITHUB_REPOSITORY: 'moshuiNW/fileterm-private', GITHUB_REF_NAME: tag },
         encoding: 'utf8'
       })
     assert.equal(run().status, 0)
@@ -30,9 +30,19 @@ test('Windows manifest separates installer and portable signed payloads', async 
     assert.equal(manifest.platforms['windows-x86_64-portable'].signature, 'portable-signature')
     assert.match(
       manifest.platforms['windows-x86_64-portable'].url,
-      /\/v9\.0\.0\/FileTerm-9\.0\.0-windows-x64-portable\.exe$/
+      /\/v9\.0\.0\/InkPier-9\.0\.0-windows-x64-portable\.exe$/
     )
-    await fs.unlink(path.join(directory, 'FileTerm-9.0.0-windows-x64-portable.exe.sig'))
+    const datedTag = 'private-9.0.0-2026-12-17-serial'
+    const dated = run(datedTag)
+    assert.equal(dated.status, 0, dated.stderr)
+    const forkManifest = JSON.parse(await fs.readFile(path.join(directory, 'latest.json'), 'utf8'))
+    assert.equal(forkManifest.version, '9.0.0')
+    assert.equal(
+      forkManifest.platforms['windows-x86_64-portable'].url,
+      'https://github.com/moshuiNW/fileterm-private/releases/download/private-9.0.0-2026-12-17-serial/InkPier-9.0.0-windows-x64-portable.exe'
+    )
+    assert.notEqual(run('private-9.0.0-2026-02-30-bad-date').status, 0)
+    await fs.unlink(path.join(directory, 'InkPier-9.0.0-windows-x64-portable.exe.sig'))
     assert.notEqual(run().status, 0, 'missing portable signature must stop publication')
   } finally {
     await fs.rm(directory, { recursive: true, force: true })
@@ -81,7 +91,7 @@ test('combined manifest includes all twelve Windows, macOS and Linux targets', a
 
     const result = spawnSync(process.execPath, [fileURLToPath(script), '--merge', ...directories], {
       cwd: root,
-      env: { ...process.env, GITHUB_REPOSITORY: 'St0ff3l/fileterm', GITHUB_REF_NAME: 'v9.0.0' },
+      env: { ...process.env, GITHUB_REPOSITORY: 'moshuiNW/fileterm-private', GITHUB_REF_NAME: 'v9.0.0' },
       encoding: 'utf8'
     })
     assert.equal(result.status, 0, result.stderr)
@@ -106,7 +116,7 @@ test('combined manifest includes all twelve Windows, macOS and Linux targets', a
         assert.equal(target.signature, `${architecture}-${format}-signature`)
         assert.equal(
           new URL(target.url).pathname,
-          `/St0ff3l/fileterm/releases/download/v9.0.0/FileTerm-9.0.0-linux-${architecture}.${format}`
+          `/moshuiNW/fileterm-private/releases/download/v9.0.0/FileTerm-9.0.0-linux-${architecture}.${format}`
         )
       }
     }
@@ -127,7 +137,7 @@ test('Linux manifest refuses unsigned, incomplete, duplicate or incorrectly name
     const run = (directories = [root]) =>
       spawnSync(process.execPath, [fileURLToPath(script), '--merge', ...directories], {
         cwd: root,
-        env: { ...process.env, GITHUB_REPOSITORY: 'St0ff3l/fileterm', GITHUB_REF_NAME: 'v9.0.0' },
+        env: { ...process.env, GITHUB_REPOSITORY: 'moshuiNW/fileterm-private', GITHUB_REF_NAME: 'v9.0.0' },
         encoding: 'utf8'
       })
     assert.equal(run().status, 0)
@@ -182,7 +192,7 @@ test('combined manifest adds both signed macOS architectures and rejects missing
     const run = (inputs = directories) =>
       spawnSync(process.execPath, [fileURLToPath(script), '--merge', ...inputs], {
         cwd: root,
-        env: { ...process.env, GITHUB_REPOSITORY: 'St0ff3l/fileterm', GITHUB_REF_NAME: 'v9.0.0' },
+        env: { ...process.env, GITHUB_REPOSITORY: 'moshuiNW/fileterm-private', GITHUB_REF_NAME: 'v9.0.0' },
         encoding: 'utf8'
       })
     const result = run()
@@ -200,4 +210,19 @@ test('combined manifest adds both signed macOS architectures and rejects missing
   } finally {
     await fs.rm(root, { recursive: true, force: true })
   }
+})
+
+test('all desktop updater endpoints point to the same fork as the versioned release links', async () => {
+  const { FILETERM_RELEASES_URL, filetermReleaseUrl } = await import('@fileterm/shared')
+  const releases = 'https://github.com/moshuiNW/fileterm-private/releases'
+  assert.equal(FILETERM_RELEASES_URL, releases)
+  for (const platform of ['windows', 'linux', 'macos']) {
+    const config = new URL('../../src-tauri/tauri.' + platform + '.conf.json', import.meta.url)
+    const { plugins } = JSON.parse(await fs.readFile(config, 'utf8'))
+    assert.deepEqual(plugins.updater.endpoints, [releases + '/latest/download/latest.json'])
+  }
+  assert.equal(filetermReleaseUrl(), releases)
+  assert.equal(filetermReleaseUrl('..'), releases)
+  assert.equal(filetermReleaseUrl('v2.4.0'), releases + '/tag/v2.4.0')
+  assert.equal(filetermReleaseUrl('test/a#b'), releases + '/tag/test%2Fa%23b')
 })

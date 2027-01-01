@@ -2597,6 +2597,7 @@ export interface UiPreferences {
   filetermThemeResetAppVersion: string | null
   customThemes: SavedTheme[]
   autoCheckUpdates: boolean
+  readonly updateRepository?: string
   showMacosMenuBarIcon: boolean
   appIcon: AppIconVariant
   updateChannel: AppUpdateChannel
@@ -3071,6 +3072,8 @@ export type SerialPortType = 'usb' | 'pci' | 'bluetooth' | 'unknown'
 
 export interface SerialPortInfo {
   portName: string
+  /** Optional system display name. Connections always use portName. */
+  friendlyName?: string
   portType: SerialPortType
   manufacturer?: string
   product?: string
@@ -3585,3 +3588,5 @@ export const createTabLayout = (profile: ConnectionProfile): TabLayout => {
       ? 'file-only'
       : 'terminal-only'
 }
+
+export type * from './toolsets.js'

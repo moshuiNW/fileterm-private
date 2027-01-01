@@ -930,6 +930,7 @@ mod ui_preferences_tests {
                     variants: BTreeMap::new(),
                 },
             ],
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             auto_check_updates: true,
             show_macos_menu_bar_icon: true,
             app_icon: default_app_icon(),
@@ -990,6 +991,7 @@ mod ui_preferences_tests {
             diagnostic_log_defaults_version: 2,
             theme_config: custom_theme,
             custom_themes: Vec::new(),
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             auto_check_updates: true,
             show_macos_menu_bar_icon: true,
             app_icon: default_app_icon(),
@@ -1041,6 +1043,7 @@ mod ui_preferences_tests {
             diagnostic_log_defaults_version: 2,
             theme_config: default_theme_config(),
             custom_themes: Vec::new(),
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             auto_check_updates: false,
             show_macos_menu_bar_icon: true,
             app_icon: default_app_icon(),
@@ -1162,6 +1165,7 @@ mod ui_preferences_tests {
             diagnostic_log_defaults_version: 2,
             theme_config: default_theme_config(),
             custom_themes: Vec::new(),
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             auto_check_updates: false,
             show_macos_menu_bar_icon: true,
             app_icon: default_app_icon(),
@@ -1233,6 +1237,7 @@ mod ui_preferences_tests {
             diagnostic_log_defaults_version: 2,
             theme_config: default_theme_config(),
             custom_themes: Vec::new(),
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             auto_check_updates: true,
             show_macos_menu_bar_icon: true,
             app_icon: default_app_icon(),
@@ -1305,6 +1310,7 @@ mod ui_preferences_tests {
             diagnostic_log_defaults_version: 2,
             theme_config: default_theme_config(),
             custom_themes: Vec::new(),
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             auto_check_updates: true,
             show_macos_menu_bar_icon: true,
             app_icon: default_app_icon(),
@@ -1367,6 +1373,7 @@ mod ui_preferences_tests {
             diagnostic_log_defaults_version: 2,
             theme_config: default_theme_config(),
             custom_themes: Vec::new(),
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             auto_check_updates: true,
             show_macos_menu_bar_icon: true,
             app_icon: default_app_icon(),
@@ -1497,14 +1504,28 @@ mod ui_preferences_tests {
     }
 
     #[test]
-    fn defaults_auto_update_checks_for_existing_preferences() {
+    fn auto_check_opt_in_is_repository_specific() {
+        for (source, allowed) in [("", false), ("other/project", false), ("moshuiNW/fileterm-private", true)] {
+            let preferences: UiPreferences = serde_json::from_value(serde_json::json!({
+                "theme": "default-dark", "locale": "zhCN",
+                "autoCheckUpdates": true, "updateRepository": source, "updateChannel": "stable"
+            })).unwrap();
+            let migrated = normalize_ui_preferences(preferences);
+            assert_eq!(migrated.auto_check_updates, allowed);
+            assert_eq!(migrated.update_repository, "moshuiNW/fileterm-private");
+            assert_eq!(migrated.update_channel, "stable");
+        }
+    }
+
+    #[test]
+    fn legacy_preferences_default_to_manual_update_checks() {
         let preferences: UiPreferences = serde_json::from_value(serde_json::json!({
             "theme": "default-dark",
             "locale": "zhCN"
         }))
         .expect("legacy UI preferences should still deserialize");
 
-        assert!(preferences.auto_check_updates);
+        assert!(!preferences.auto_check_updates);
         assert_eq!(preferences.update_channel, "beta");
         assert_eq!(preferences.terminal_renderer, "webgl");
         assert!(preferences.overview_show_stats);
@@ -1617,6 +1638,7 @@ mod ui_preferences_tests {
             diagnostic_log_defaults_version: 2,
             theme_config: default_theme_config(),
             custom_themes: Vec::new(),
+            update_repository: crate::services::updates::REPOSITORY.to_string(),
             auto_check_updates: false,
             show_macos_menu_bar_icon: false,
             app_icon: default_app_icon(),
