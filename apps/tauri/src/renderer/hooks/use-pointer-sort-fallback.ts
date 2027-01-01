@@ -31,8 +31,14 @@ export function usePointerSortFallback<T>({
   onStart,
   onTarget,
   onDrop,
-  onCancel
+  onCancel,
+  cancelOnEscape = false,
+  scrollContainer,
+  onLeave
 }: {
+  cancelOnEscape?: boolean
+  scrollContainer?: string
+  onLeave?(): void
   onStart(source: T): void
   onTarget(source: T, target: PointerSortTarget, clientY: number, clientX: number): void
   onDrop(source: T, target: PointerSortTarget | null, clientY: number, clientX: number): void
@@ -40,10 +46,11 @@ export function usePointerSortFallback<T>({
 }) {
   const stateRef = useRef<PointerSortState<T>>(null)
   const ghostRef = useRef<HTMLElement | null>(null)
-  const callbacksRef = useRef({ onStart, onTarget, onDrop, onCancel })
-  callbacksRef.current = { onStart, onTarget, onDrop, onCancel }
+  const callbacksRef = useRef({ onStart, onTarget, onDrop, onCancel, onLeave, cancelOnEscape })
+  callbacksRef.current = { onStart, onTarget, onDrop, onCancel, onLeave, cancelOnEscape }
 
   useEffect(() => {
+    let scrollFrame = 0
     const resolveTarget = (clientX: number, clientY: number): PointerSortTarget | null => {
       const element = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>(TARGET_SELECTOR)
       if (!element) return null
@@ -53,6 +60,8 @@ export function usePointerSortFallback<T>({
     }
 
     const removeGhost = () => {
+      if (scrollFrame) cancelAnimationFrame(scrollFrame)
+      scrollFrame = 0
       ghostRef.current?.remove()
       ghostRef.current = null
       document.documentElement.classList.remove('fileterm-pointer-sorting')
@@ -104,6 +113,37 @@ export function usePointerSortFallback<T>({
       if (state) moveGhost(state, clientX, clientY)
     }
 
+    const updateTarget = (state: NonNullable<PointerSortState<T>>, x: number, y: number) => {
+      const target = resolveTarget(x, y)
+      if (target) callbacksRef.current.onTarget(state.source, target, y, x)
+      else callbacksRef.current.onLeave?.()
+    }
+
+    // A held pointer can cross the entire list without releasing the dragged row.
+    const scrollAtEdge = (state: NonNullable<PointerSortState<T>>, x: number, y: number) => {
+      if (!scrollContainer) return
+      cancelAnimationFrame(scrollFrame)
+      const list = state.sourceElement.closest<HTMLElement>(scrollContainer)
+      if (!list || list.scrollHeight <= list.clientHeight) return
+      const rect = list.getBoundingClientRect()
+      if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) return
+      const edge = Math.min(40, rect.height / 4)
+      const speed = Math.max(0, y - rect.bottom + edge) - Math.max(0, rect.top + edge - y)
+      if (!speed) return
+      let last = performance.now()
+      const tick = (now: number) => {
+        if (state !== stateRef.current || !list.isConnected) return
+        const previous = list.scrollTop
+        const elapsed = Math.max(1, Math.min(40, now - last))
+        last = now
+        list.scrollTop += Math.sign(speed) * Math.max(1, (Math.abs(speed) / edge) * elapsed * 0.7)
+        if (previous === list.scrollTop) return
+        updateTarget(state, x, y)
+        scrollFrame = requestAnimationFrame(tick)
+      }
+      scrollFrame = requestAnimationFrame(tick)
+    }
+
     const handlePointerMove = (event: PointerEvent) => {
       const state = stateRef.current
       if (!state) return
@@ -131,8 +171,8 @@ export function usePointerSortFallback<T>({
 
       event.preventDefault()
       moveGhost(state, event.clientX, event.clientY)
-      const target = resolveTarget(event.clientX, event.clientY)
-      if (target) callbacksRef.current.onTarget(state.source, target, event.clientY, event.clientX)
+      updateTarget(state, event.clientX, event.clientY)
+      scrollAtEdge(state, event.clientX, event.clientY)
     }
 
     const handlePointerUp = (event: PointerEvent) => {
@@ -163,12 +203,20 @@ export function usePointerSortFallback<T>({
       callbacksRef.current.onCancel()
     }
 
+    const handleEscape = (event: KeyboardEvent) => {
+      if (!callbacksRef.current.cancelOnEscape || event.key !== 'Escape' || !stateRef.current?.active) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      handlePointerCancel()
+    }
+    window.addEventListener('keydown', handleEscape, true)
     window.addEventListener('pointermove', handlePointerMove, true)
     window.addEventListener('pointerup', handlePointerUp, true)
     window.addEventListener('pointercancel', handlePointerCancel, true)
     window.addEventListener('lostpointercapture', handlePointerCancel, true)
     window.addEventListener('blur', handlePointerCancel)
     return () => {
+      window.removeEventListener('keydown', handleEscape, true)
       window.removeEventListener('pointermove', handlePointerMove, true)
       window.removeEventListener('pointerup', handlePointerUp, true)
       window.removeEventListener('pointercancel', handlePointerCancel, true)
@@ -176,7 +224,7 @@ export function usePointerSortFallback<T>({
       window.removeEventListener('blur', handlePointerCancel)
       removeGhost()
     }
-  }, [])
+  }, [scrollContainer])
 
   return (event: ReactPointerEvent, source: T) => {
     if (event.button !== 0 || !event.isPrimary) return

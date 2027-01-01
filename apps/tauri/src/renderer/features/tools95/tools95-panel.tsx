@@ -4,31 +4,44 @@ import { DropdownSelect } from '../common/dropdown-select'
 import { SelectionControl } from '../common/selection-control'
 import { VerticalScrollbar } from '../common/vertical-scrollbar'
 import { exportTools95Configuration } from './tools95-export'
-import {
-  EMPTY_MEMO,
-  NOTES_SCHEMA,
-  exportMemos,
-  memoId,
-  mergeMemos,
-  readCatalogue,
-  stepHint,
-  type StepInfo
-} from './notes-model'
-import { saveMemo, saveMemos, saveProjects, useNotebook } from './notes-store'
+import type { ToolsetId, WorkspaceView } from '@fileterm/core'
+import { EMPTY_MEMO, exportMemos, memoId, stepHint, type StepInfo } from './notes-model'
+import { NotebookContext, useNotebook } from './notes-store'
 import { readChoice, rememberChoice, toggleNotesMode, useNotesLayout } from './notes-layout'
 import { NotesFlyout } from './notes-flyout'
-import { readExecutionConfig } from './execution-model'
-import { saveExecution, useExecution } from './execution-store'
+import { library, panelMemory, useBook, useTools } from '../toolsets/toolset-store'
+import { isToolset, projectsOf } from '../toolsets/toolset-model'
+import { ProjectImportDialog } from '../toolsets/project-import-dialog'
 import { ExecutionControls } from './execution-controls'
 import { ExecutionSettings } from './execution-settings'
 import { Tools95ManagerModal } from './tools95-manager-modal'
 import type { ExecutionContext } from './execution-service'
 import './tools95-panel.css'
 
-function ScrollArea({ label, children, selected }: { label: string; children: ReactNode; selected?: string }) {
+function ScrollArea({
+  label,
+  children,
+  selected,
+  position = label
+}: {
+  label: string
+  children: ReactNode
+  selected?: string
+  position?: string
+}) {
+  const { memory } = useNotebook()
+  const restored = useRef(false)
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const area = ref.current
+    if (area && !restored.current) {
+      restored.current = true
+      const offset = memory.scroll.get(position)
+      if (offset !== undefined) {
+        area.scrollTop = offset
+        return
+      }
+    }
     const row = area?.querySelector<HTMLElement>('button[aria-pressed=true]')
     if (!row || !area || !selected) return
     const header = area.querySelector<HTMLElement>('.n95-header')?.offsetHeight ?? 0
@@ -36,10 +49,16 @@ function ScrollArea({ label, children, selected }: { label: string; children: Re
     if (top < area.scrollTop + header) area.scrollTop = top - header
     else if (top + row.offsetHeight > area.scrollTop + area.clientHeight)
       area.scrollTop = top + row.offsetHeight - area.clientHeight
-  }, [selected])
+  }, [selected, memory, position])
   return (
     <div className="n95-scroll">
-      <div ref={ref} className="scrollbar-scroll n95-contents" role="region" aria-label={label}>
+      <div
+        ref={ref}
+        onScroll={(e) => memory.scroll.set(position, e.currentTarget.scrollTop)}
+        className="scrollbar-scroll n95-contents"
+        role="region"
+        aria-label={label}
+      >
         {children}
       </div>
       <VerticalScrollbar scrollRef={ref} ariaLabel={label} />
@@ -48,7 +67,8 @@ function ScrollArea({ label, children, selected }: { label: string; children: Re
 }
 
 function Review({ id }: { id: string }) {
-  const memo = useNotebook().memos[id] ?? EMPTY_MEMO
+  const { memos, saveMemo } = useNotebook()
+  const memo = memos[id] ?? EMPTY_MEMO
   return (
     <label className="n95-review" title="已核对">
       <SelectionControl
@@ -75,9 +95,8 @@ function StepDetails({
   notify(message: string): void
 }) {
   const id = memoId(project, step.id)
-  const { memos, error } = useNotebook()
+  const { memos, error, saving, saveMemo, config } = useNotebook()
   const memo = memos[id] ?? EMPTY_MEMO
-  const { config } = useExecution()
   const executionProject = config?.projects.find((p) => p.key === project)
   const executionStep = executionProject?.steps.find((s) => s.id === step.id)
   const executable = config && executionProject && executionStep
@@ -118,13 +137,13 @@ function StepDetails({
           notify={notify}
         />
       ) : (
-        <p className="n95-warning">请重新导入原 95 配置以恢复执行功能，已有笔记会保留。</p>
+        <p className="n95-warning">请重新导入原配置以恢复执行功能，已有笔记会保留。</p>
       )}
       <label className="n95-note">
         <span className="n95-label">
           <AppIcon name="square-pen" size={12} />
           本地笔记
-          {memo.text && !error && (
+          {memo.text && !error && !saving && (
             <span className="n95-saved">
               <AppIcon name="check" size={11} />
               已保存
@@ -146,28 +165,76 @@ function StepDetails({
 
 const filters = ['全部步骤', '未声明', '缺说明', '已核对', '有笔记']
 
-export function Tools95Panel(context: ExecutionContext) {
-  const { projects: catalogue, memos, error: notesError } = useNotebook()
-  const { config, error: executionError } = useExecution()
-  const projects = useMemo(() => (config ? readCatalogue(config, true) : catalogue), [config, catalogue])
-  const error = notesError || executionError
-  const [choice, setChoice] = useState(readChoice)
+export function Tools95Panel({
+  view,
+  sessionId,
+  context
+}: {
+  view: WorkspaceView
+  sessionId: string
+  context: ExecutionContext
+}) {
+  const { index } = useTools()
+  const tool = index?.tools.find((tool) => tool.id === view)
+  return tool && isToolset(tool.id) ? (
+    <ScopedPanel key={tool.id} name={tool.name} id={tool.id} sessionId={sessionId} context={context} />
+  ) : null
+}
+
+function ScopedPanel({
+  id,
+  name,
+  sessionId,
+  context
+}: {
+  id: ToolsetId
+  name: string
+  sessionId: string
+  context: ExecutionContext
+}) {
+  const { data, error, saving } = useBook(id)
+  const projects = useMemo(() => (data ? projectsOf(data) : []), [data?.config, data?.catalogue])
+  const memory = useMemo(() => panelMemory(sessionId, id), [sessionId, id])
+  if (!data)
+    return (
+      <div className="n95-toolbar" role="status">
+        {error || '正在加载…'}
+        {error && (
+          <button type="button" className="n95-btn" onClick={() => void library.open(id).catch(() => {})}>
+            重试
+          </button>
+        )}
+      </div>
+    )
+  return (
+    <NotebookContext value={{ id, name, memory, data, projects, error, saving }}>
+      <ToolsetPanel context={context} />
+    </NotebookContext>
+  )
+}
+
+function ToolsetPanel({ context }: { context: ExecutionContext }) {
+  const { id: toolsetId, name, memory, data, projects, memos, error } = useNotebook()
+  const [choice, setChoice] = useState(() => memory.choice ?? readChoice(toolsetId, data.initialChoice))
   const { compact } = useNotesLayout()
   const [popup, show] = useState<'details' | 'search' | 'settings' | null>(null)
-  const [managerOpen, setManagerOpen] = useState(false)
+  const [manager, setManager] = useState<'new' | 'list' | 'import' | null>(() => (memory.editor ? 'list' : null))
+  const [importing, setImporting] = useState(false)
   const close = useCallback(() => show(null), [])
   const clearMessage = useCallback(() => notify(''), [])
   const bar = useRef<HTMLDivElement>(null)
   const select = (next: typeof choice) => {
     setChoice(next)
-    rememberChoice(next.key, next.id)
+    rememberChoice(next.key, next.id, toolsetId)
   }
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('')
-  const [filter, setFilter] = useState(filters[0])
+  const [query, setQuery] = useState(memory.query ?? '')
+  const [category, setCategory] = useState(memory.category ?? '')
+  const [filter, setFilter] = useState(memory.filter ?? filters[0])
+  useLayoutEffect(() => {
+    Object.assign(memory, { choice, query, category, filter })
+  }, [memory, choice, query, category, filter])
   const [message, notify] = useState('')
   const [busy, setBusy] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!message) return
     const timeout = window.setTimeout(clearMessage, 3500)
@@ -205,44 +272,15 @@ export function Tools95Panel(context: ExecutionContext) {
     setQuery('')
   }
 
-  async function open(file: File) {
-    close()
-    setBusy(true)
-    try {
-      if (file.size > 8 * 1024 * 1024) throw new Error('文件超过 8 MB。')
-      const raw = JSON.parse((await file.text()).replace(/^\uFEFF/, ''))
-      if (raw?.schema === NOTES_SCHEMA) {
-        if (!projects.length) throw new Error('请先导入对应项目目录。')
-        const result = mergeMemos(raw, projects, memos)
-        saveMemos(result.memos)
-        notify(`合并 ${result.added} 条笔记，跳过 ${result.skipped} 条`)
-      } else {
-        const execution = readExecutionConfig(raw)
-        const next = readCatalogue(execution)
-        saveExecution(execution)
-        saveProjects(next)
-        resetFilters()
-        select({ key: next[0].key, id: next[0].steps[0].id })
-        notify(`${next.length} 个项目已载入`)
-      }
-    } catch (err) {
-      notify(
-        err instanceof SyntaxError
-          ? 'JSON 格式有误，目录未更改。'
-          : err instanceof Error
-            ? err.message
-            : '无法读取文件。'
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-
   async function download() {
     close()
     setBusy(true)
     try {
-      const result = await exportTools95Configuration(JSON.stringify(exportMemos(projects, memos), null, 2))
+      const result = await exportTools95Configuration(
+        JSON.stringify(exportMemos(projects, memos), null, 2),
+        'notes',
+        name
+      )
       notify(
         result.kind === 'saved' ? `已保存：${result.path}` : result.kind === 'cancelled' ? '已取消导出' : '笔记已下载'
       )
@@ -294,8 +332,11 @@ export function Tools95Panel(context: ExecutionContext) {
         className="n95-btn"
         type="button"
         disabled={busy}
-        onClick={() => input.current?.click()}
-        title="导入完整 95 配置或合并笔记"
+        onClick={() => {
+          close()
+          setImporting(true)
+        }}
+        title={`导入项目或合并笔记到 ${name}`}
         aria-label="导入"
       >
         <AppIcon name="upload" />
@@ -320,24 +361,12 @@ export function Tools95Panel(context: ExecutionContext) {
   )
   return (
     <>
-      <input
-        type="file"
-        ref={input}
-        hidden
-        accept=".json,application/json"
-        disabled={busy}
-        onChange={(e) => {
-          const file = e.currentTarget.files?.[0]
-          e.currentTarget.value = ''
-          if (file) void open(file)
-        }}
-      />
       <div
         className="n95-toolbar"
         data-compact={compact}
         ref={bar}
         role="region"
-        aria-label="95 步骤笔记"
+        aria-label={`${name} 步骤笔记`}
         onKeyDown={(e) => e.stopPropagation()}
       >
         {compact ? (
@@ -411,7 +440,14 @@ export function Tools95Panel(context: ExecutionContext) {
               清除筛选
             </button>
           ) : (
-            <button type="button" className="n95-btn" onClick={() => input.current?.click()}>
+            <button
+              type="button"
+              className="n95-btn"
+              onClick={() => {
+                close()
+                setImporting(true)
+              }}
+            >
               <AppIcon name="upload" />
               导入
             </button>
@@ -437,11 +473,11 @@ export function Tools95Panel(context: ExecutionContext) {
         <button
           type="button"
           className="n95-btn"
-          title="95 管理器"
-          aria-label="95 管理器"
+          title={`${name} 管理器`}
+          aria-label={`${name} 管理器`}
           onClick={() => {
             close()
-            setManagerOpen(true)
+            setManager('list')
           }}
         >
           <AppIcon name="folder" />
@@ -509,16 +545,30 @@ export function Tools95Panel(context: ExecutionContext) {
           />
         </NotesFlyout>
       ) : null}
-      {managerOpen && (
+      {importing && (
+        <ProjectImportDialog
+          onClose={() => setImporting(false)}
+          onImported={(message, project) => {
+            setImporting(false)
+            if (project) {
+              resetFilters()
+              select(project)
+            }
+            notify(message)
+          }}
+        />
+      )}
+      {manager && (
         <Tools95ManagerModal
-          onClose={() => setManagerOpen(false)}
+          entry={manager}
+          onClose={() => setManager(null)}
           onSelectProject={(key, id) => {
             resetFilters()
             select({ key, id })
           }}
         />
       )}
-      {(error || message) && !popup && (
+      {(error || message) && !popup && !manager && !importing && (
         <NotesFlyout bar={bar} label="提示" onClose={clearMessage} toast>
           <span>{error || message}</span>
           {!error && (
@@ -550,7 +600,7 @@ export function Tools95Panel(context: ExecutionContext) {
                 </button>
               ))}
             </ScrollArea>
-            <ScrollArea key={project.key} label="步骤列表" selected={step.id}>
+            <ScrollArea key={project.key} label="步骤列表" selected={step.id} position={`steps:${project.key}`}>
               <div className="n95-header">步骤 · {project.steps.length}</div>
               {project.steps.map((s, index) => (
                 <button
@@ -576,7 +626,7 @@ export function Tools95Panel(context: ExecutionContext) {
                 </button>
               ))}
             </ScrollArea>
-            <ScrollArea key={memoId(project.key, step.id)} label="步骤详情">
+            <ScrollArea key={memoId(project.key, step.id)} label="步骤详情" position={memoId(project.key, step.id)}>
               <StepDetails project={project.key} step={step} context={context} notify={notify} />
             </ScrollArea>
           </div>
@@ -590,10 +640,19 @@ export function Tools95Panel(context: ExecutionContext) {
                 </button>
               </>
             ) : (
-              <button type="button" disabled={busy} onClick={() => input.current?.click()}>
-                <AppIcon name="document" />
-                导入 95 配置
-              </button>
+              <>
+                <span className="n95-empty-caption" title={name}>
+                  {name} 还没有项目
+                </span>
+                <button type="button" onClick={() => setManager('new')}>
+                  <AppIcon name="plus" />
+                  新建项目
+                </button>
+                <button type="button" onClick={() => setManager('import')}>
+                  <AppIcon name="upload" />
+                  导入项目
+                </button>
+              </>
             )}
           </div>
         ))}

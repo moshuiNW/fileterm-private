@@ -481,40 +481,34 @@ test('concurrent sends to the same terminal are rejected and locks release after
     }
   }
   const pending = service.executeStep(request)
-  await assert.rejects(service.executeStep(input(f)), /已有 95 发送任务/)
+  await assert.rejects(service.executeStep(input(f)), /已有发送任务/)
   release()
   await pending
   await service.executeStep(input(f))
   assert.equal(f.calls.filter((call) => call[0] === 'send').length, 2)
 })
 
-test('execution state restores on reload independently of note storage and reports save failures', () => {
-  const data = new Map(),
-    localStorage = { getItem: (key) => data.get(key), setItem: (key, value) => data.set(key, value) }
-  const dependencies = { './execution-model': model, react: { useSyncExternalStore: (_, snapshot) => snapshot() } }
-  const first = load('execution-store', dependencies, { localStorage })
-  first.saveExecution(config())
-  const restored = load('execution-store', dependencies, { localStorage }).useExecution()
-  assert.equal(restored.config.paramValues.project.TARGET, 'saved-value')
-  assert.equal(data.size, 1)
-  const failing = load('execution-store', dependencies, {
-    localStorage: {
-      getItem: () => null,
-      setItem: () => {
-        throw new Error('quota')
-      }
-    }
+test('legacy execution state is migrated independently of damaged notebook storage', () => {
+  const saved = new Map([
+    [model.EXECUTION_KEY, JSON.stringify(config())],
+    ['fileterm.notes95.memos.v1', '{']
+  ])
+  const { migrate95 } = load('../toolsets/toolset-model', {
+    '../tools95/execution-model': model,
+    '../tools95/notes-model': notes
   })
-  failing.saveExecution(config())
-  assert.match(failing.useExecution().error, /导出/)
-  assert.equal(failing.useExecution().config.projects.length, 1)
+  const { data, index } = migrate95({ getItem: (key) => saved.get(key) ?? null })
+  assert.equal(data.config.paramValues.project.TARGET, 'saved-value')
+  assert.equal(data.config.projects.length, 1)
+  assert.match(index.migrationWarning, /笔记/)
+  assert.equal(saved.size, 2)
 })
 
 test('an empty managed execution configuration restores without breaking the notes catalogue', () => {
   const cfg = model.readExecutionConfig({ projects: [], customCommands: {}, paramValues: {} })
   assert.deepEqual(plain(cfg.projects), [])
   assert.deepEqual(plain(notes.readCatalogue(cfg, true)), [])
-  assert.throws(() => notes.readCatalogue(cfg), /未找到 95 项目/)
+  assert.throws(() => notes.readCatalogue(cfg), /未找到项目/)
 })
 
 test('95 execution can target local terminals from an SSH tab and only uploads scripts to SSH targets', async () => {

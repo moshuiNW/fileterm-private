@@ -51,6 +51,8 @@ pub struct UiPreferences {
     pub custom_themes: Vec<SavedTheme>,
     #[serde(default = "default_auto_check_updates")]
     pub auto_check_updates: bool,
+    #[serde(default)]
+    update_repository: String,
     #[serde(default = "default_show_macos_menu_bar_icon")]
     pub show_macos_menu_bar_icon: bool,
     #[serde(default = "default_app_icon")]
@@ -212,7 +214,7 @@ fn default_basic_logging_enabled() -> bool {
 }
 
 fn default_auto_check_updates() -> bool {
-    true
+    false
 }
 
 fn default_show_macos_menu_bar_icon() -> bool {
@@ -619,6 +621,12 @@ fn normalize_ui_preferences(mut preferences: UiPreferences) -> UiPreferences {
     }
     if !matches!(preferences.locale.as_str(), "zhCN" | "enUS") {
         preferences.locale = default_ui_locale().to_string();
+    }
+    // Startup checks are opt-in per repository. Do not inherit permission from
+    // the upstream app, including its legacy default of autoCheckUpdates=true.
+    if preferences.update_repository != crate::services::updates::REPOSITORY {
+        preferences.auto_check_updates = false;
+        preferences.update_repository = crate::services::updates::REPOSITORY.to_string();
     }
     if !matches!(preferences.update_channel.as_str(), "stable" | "beta") {
         preferences.update_channel = default_update_channel();

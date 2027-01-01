@@ -1,21 +1,6 @@
-export type FieldHint = {
-  key: string
-  status: '必填' | '选填' | '系统提供' | '未声明'
-  label: string
-  help: string
-}
+import type { FieldHint, StepInfo, ProjectInfo, Memo } from '@fileterm/core'
+export type { FieldHint, StepInfo, ProjectInfo, Memo } from '@fileterm/core'
 
-export type StepInfo = {
-  id: string
-  title: string
-  description: string
-  fields: FieldHint[]
-  script: boolean
-  custom: boolean
-}
-
-export type ProjectInfo = { key: string; name: string; category: string; steps: StepInfo[] }
-export type Memo = { text: string; reviewed: boolean }
 export const EMPTY_MEMO: Memo = { text: '', reviewed: false }
 export const NOTES_SCHEMA = 'fileterm-95-notes/v1'
 export const memoId = (project: string, step: string) => JSON.stringify([project, step])
@@ -51,11 +36,11 @@ function fieldHints(template: string, fields: Map<string, Record<string, unknown
   })
 }
 
-// Display projection only. Execution data lives in execution-store; note exports remain independent.
+// Display projection only. Configuration is stored per toolset; note exports remain independent.
 export function readCatalogue(raw: unknown, allowEmpty = false): ProjectInfo[] {
   const root = record(raw)
   const projects = Array.isArray(raw) ? raw : array(root.projects)
-  if (!projects.length && !allowEmpty) throw new Error('未找到 95 项目，当前目录未更改。')
+  if (!projects.length && !allowEmpty) throw new Error('未找到项目，当前目录未更改。')
   const overrides = record(root.customCommands)
   const seen = new Set<string>()
   return projects.map((value, index) => {
@@ -127,7 +112,7 @@ export function exportMemos(projects: ProjectInfo[], memos: Record<string, Memo>
 
 export function mergeMemos(raw: unknown, projects: ProjectInfo[], existing: Record<string, Memo>) {
   const root = record(raw)
-  if (root.schema !== NOTES_SCHEMA) throw new Error('不是 95 笔记文件。')
+  if (root.schema !== NOTES_SCHEMA) throw new Error('不是可识别的笔记文件。')
   const known = new Set(projects.flatMap((p) => p.steps.map((s) => memoId(p.key, s.id))))
   const memos = { ...existing }
   let added = 0

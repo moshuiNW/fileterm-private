@@ -229,7 +229,7 @@ async fn handle_bootstrap(
         "runtimeName": "Web",
         "runtimeVersion": format!("web-{}", env!("CARGO_PKG_VERSION")),
         "appVersion": env!("CARGO_PKG_VERSION"),
-        "appName": "FileTerm",
+        "appName": "InkPier",
         "isDesktop": false,
         "capabilities": {
             "localTerminal": true,

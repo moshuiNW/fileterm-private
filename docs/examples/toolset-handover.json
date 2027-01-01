@@ -1,0 +1,20 @@
+{
+  "projects": [
+    {
+      "key": "handover",
+      "name": "交接确认",
+      "category": "文档",
+      "steps": [
+        {
+          "id": "version",
+          "title": "核对版本",
+          "notes": "复核材料日期"
+        },
+        {
+          "id": "date",
+          "title": "核对日期"
+        }
+      ]
+    }
+  ]
+}

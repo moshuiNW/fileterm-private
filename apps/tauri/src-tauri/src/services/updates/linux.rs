@@ -308,7 +308,7 @@ pub(super) async fn install(app: &crate::runtime::AppHandle) -> Result<(), crate
                 != restart_path
         {
             return Err(
-                "启动环境与系统安装路径不一致，请从系统菜单重新打开 FileTerm 后再更新".to_string(),
+                "启动环境与系统安装路径不一致，请从系统菜单重新打开 InkPier 后再更新".to_string(),
             );
         }
         validate_restart_path(&restart_path)?;
@@ -325,7 +325,7 @@ pub(super) async fn install(app: &crate::runtime::AppHandle) -> Result<(), crate
                 .map_err(|error| error.to_string())?,
         }
         validate_restart_path(&restart_path).map_err(|error| {
-            format!("新版已安装，但不能自动重启，请保存工作后从系统菜单手动打开 FileTerm: {error}")
+            format!("新版已安装，但不能自动重启，请保存工作后从系统菜单手动打开 InkPier: {error}")
         })
     })
     .await
@@ -345,7 +345,7 @@ pub(super) async fn install(app: &crate::runtime::AppHandle) -> Result<(), crate
         return Ok(());
     }
     if let Err(error) = crate::services::transfers::shutdown(app).await {
-        super::set_status(app, super::status_error(app, "in-app", &super::update_channel(app), format!("新版已安装，但保存传输断点失败，请保存工作后手动退出并重新打开 FileTerm: {error}"))).await;
+        super::set_status(app, super::status_error(app, "in-app", &super::update_channel(app), format!("新版已安装，但保存传输断点失败，请保存工作后手动退出并重新打开 InkPier: {error}"))).await;
         return Ok(());
     }
     crate::commands::shutdown_session_workers(app).await;

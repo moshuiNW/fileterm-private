@@ -1,3 +1,4 @@
+import type { WorkspaceView } from '@fileterm/core'
 import { TableColumnLayoutProvider } from '../common/table-column-layout/table-column-layout'
 import {
   FILE_LOCAL_MIN_WIDTH,
@@ -113,8 +114,8 @@ export function FileManager({
   sendTargets: SessionSendTarget[]
   commandFolders: CommandFolder[]
   commandTemplates: CommandTemplate[]
-  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
-  onActiveViewChange(view: 'file' | 'command' | 'tunnel' | 'tools95'): void
+  activeView: WorkspaceView
+  onActiveViewChange(view: WorkspaceView): void
   commandPaneWidth: number
   onCommandPaneWidthChange(width: number): void
   isBusy: boolean
@@ -233,7 +234,7 @@ export function FileManager({
   const localScrollRef = useRef<HTMLDivElement | null>(null)
   const remoteScrollRef = useRef<HTMLDivElement | null>(null)
 
-  const switchActiveView = (nextView: 'file' | 'command' | 'tunnel' | 'tools95') => {
+  const switchActiveView = (nextView: WorkspaceView) => {
     if (nextView === activeView) {
       return
     }
@@ -253,7 +254,6 @@ export function FileManager({
     canUseRemoteFiles,
     activeTabId: activeTab?.id ?? null,
     activeView,
-    canManageTunnels,
     isViewLoading,
     setIsViewLoading,
     setLocalPathInput,
@@ -262,8 +262,7 @@ export function FileManager({
     setSelectedRemotePaths,
     setRemoteAnchorPath,
     setContextMenu,
-    setRemoteSort,
-    onActiveViewChange
+    setRemoteSort
   })
 
   const [localFilter, setLocalFilter] = useState<FileFilterConfig>({ query: '', mode: 'text' })
@@ -720,6 +719,7 @@ export function FileManager({
             event.preventDefault()
           }}
           onKeyDown={(event) =>
+            activeView === 'file' &&
             handleFileManagerKeyboardShortcuts(event, {
               canPaste: canPasteFromKeyboard,
               keyboardPane: effectiveKeyboardPane,
@@ -800,7 +800,7 @@ export function FileManager({
                 <WorkspaceLoadingState className="workspace-loading-state--overlay" />
               ) : null}
             </div>
-          ) : activeView === 'tools95' && isShellSession ? null : (
+          ) : activeView !== 'file' ? null : (
             <FileManagerPanes
               leftPaneMode={filePaneMode}
               treeTabId={activeTab?.id ?? ''}

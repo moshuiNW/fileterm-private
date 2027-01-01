@@ -233,7 +233,7 @@ export function ConnectionNetworkSection({
 
             {routingMode === 'jump' && !routeError && selectedJumpProfileIds.length ? (
               <ol className="ssh-jump-route" aria-label={t.route}>
-                <li>FileTerm</li>
+                <li>{t.appTitle}</li>
                 {jumpRoute.map((hop) => (
                   <li key={hop.id} title={`${hop.host}:${hop.port}`}>
                     {hop.name}

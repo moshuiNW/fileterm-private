@@ -215,9 +215,21 @@ pub fn resolve_adb_binary(custom_path: Option<&str>) -> String {
     let mut fallback_candidates: Vec<PathBuf> = Vec::new();
     if let Ok(home) = env::var("HOME").or_else(|_| env::var("USERPROFILE")) {
         let home_path = PathBuf::from(&home);
-        fallback_candidates.push(home_path.join("Library/Android/sdk/platform-tools").join(binary_name));
-        fallback_candidates.push(home_path.join("Android/Sdk/platform-tools").join(binary_name));
-        fallback_candidates.push(home_path.join("AppData/Local/Android/Sdk/platform-tools").join(binary_name));
+        fallback_candidates.push(
+            home_path
+                .join("Library/Android/sdk/platform-tools")
+                .join(binary_name),
+        );
+        fallback_candidates.push(
+            home_path
+                .join("Android/Sdk/platform-tools")
+                .join(binary_name),
+        );
+        fallback_candidates.push(
+            home_path
+                .join("AppData/Local/Android/Sdk/platform-tools")
+                .join(binary_name),
+        );
     }
     if let Ok(local_app_data) = env::var("LOCALAPPDATA") {
         fallback_candidates.push(
@@ -313,9 +325,7 @@ pub fn parse_adb_devices_output(output: &str) -> Vec<AdbDeviceInfo> {
     let mut devices = Vec::new();
     for raw_line in output.lines() {
         let line = raw_line.trim();
-        if line.is_empty()
-            || line.starts_with("List of devices attached")
-            || line.starts_with('*')
+        if line.is_empty() || line.starts_with("List of devices attached") || line.starts_with('*')
         {
             continue;
         }
@@ -388,7 +398,8 @@ pub async fn connect_tcpip(
     }
     let endpoint = format!("{host}:{port}");
     let binary = resolve_adb_binary(adb_path);
-    let mut result = run_adb_text(&binary, None, &["connect", &endpoint], ADB_SHORT_TIMEOUT).await?;
+    let mut result =
+        run_adb_text(&binary, None, &["connect", &endpoint], ADB_SHORT_TIMEOUT).await?;
     let combined = format!("{} {}", result.stdout, result.stderr).to_ascii_lowercase();
     if combined.contains("cannot connect")
         || combined.contains("failed to connect")
@@ -437,8 +448,7 @@ pub async fn pair_wireless(
 
 pub async fn resolve_target_serial(config: &AdbConfig) -> Result<String, String> {
     if let Some(endpoint) = config.tcpip_endpoint() {
-        let connect_result =
-            connect_tcpip(&config.host, config.port, Some(&config.binary)).await?;
+        let connect_result = connect_tcpip(&config.host, config.port, Some(&config.binary)).await?;
         if !connect_result.ok {
             let detail = if !connect_result.stderr.trim().is_empty() {
                 connect_result.stderr.trim().to_string()
@@ -474,7 +484,10 @@ pub async fn resolve_target_serial(config: &AdbConfig) -> Result<String, String>
                     other.serial, other.state
                 ))
             } else {
-                Err("No ADB devices connected. Connect a device via USB or TCP/IP first.".to_string())
+                Err(
+                    "No ADB devices connected. Connect a device via USB or TCP/IP first."
+                        .to_string(),
+                )
             }
         }
         1 => Ok(online[0].serial.clone()),

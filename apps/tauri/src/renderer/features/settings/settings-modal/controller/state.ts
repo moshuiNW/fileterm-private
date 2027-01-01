@@ -42,7 +42,7 @@ export function useSettingsModalState(initialTab: SettingsTab, uiPreferences?: U
   const [syncSubTab, setSyncSubTab] = useState<'webdav' | 's3'>('webdav')
   const [agentSubTab, setAgentSubTab] = useState<'mcp' | 'cli'>('mcp')
   const [updateStatus, setUpdateStatus] = useState<AppUpdateStatus | null>(null)
-  const [autoCheckUpdates, setAutoCheckUpdates] = useState(() => uiPreferences?.autoCheckUpdates ?? true)
+  const [autoCheckUpdates, setAutoCheckUpdates] = useState(() => uiPreferences?.autoCheckUpdates ?? false)
   const [updateChannel, setUpdateChannel] = useState<'stable' | 'beta'>(() => uiPreferences?.updateChannel ?? 'beta')
   const [isSavingUpdatePreference, setIsSavingUpdatePreference] = useState(false)
   const [updatePreferenceError, setUpdatePreferenceError] = useState<string | null>(null)

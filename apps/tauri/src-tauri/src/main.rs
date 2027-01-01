@@ -4,7 +4,7 @@
 fn set_macos_process_name() {
     use objc2_foundation::{NSProcessInfo, NSString};
 
-    NSProcessInfo::processInfo().setProcessName(&NSString::from_str("FileTerm"));
+    NSProcessInfo::processInfo().setProcessName(&NSString::from_str("InkPier"));
 }
 
 fn main() {
@@ -31,7 +31,7 @@ fn main() {
         Ok(Some(code)) => std::process::exit(code),
         Ok(None) => {}
         Err(error) => {
-            eprintln!("FileTerm Portable: {error}");
+            eprintln!("InkPier Portable: {error}");
             std::process::exit(1);
         }
     }
@@ -56,7 +56,7 @@ fn main() {
     match fileterm_lib::services::updates::portable::activate_current_version() {
         Ok(true) => return,
         Ok(false) => {}
-        Err(error) => eprintln!("FileTerm Portable: {error}"),
+        Err(error) => eprintln!("InkPier Portable: {error}"),
     }
     #[cfg(target_os = "macos")]
     set_macos_process_name();

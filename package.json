@@ -1,9 +1,9 @@
 {
   "name": "fileterm",
-  "version": "2.3.4",
+  "version": "2.4.0",
   "private": true,
   "license": "MIT",
-  "description": "Modern remote workspace for SSH, SFTP, and FTP.",
+  "description": "InkPier remote workspace for terminals, files and device toolsets.",
   "workspaces": [
     "apps/*",
     "packages/*"

@@ -1,3 +1,4 @@
+import { FILETERM_PROJECT_URL } from '@fileterm/shared'
 import { MaterialIcon } from '../../components/common/material-icon/material-icon'
 import { SidebarAlignedLabel } from '../../components/common/icon-label/icon-label'
 import './home-workspace.css'
@@ -304,7 +305,7 @@ export function HomeWorkspace({
 
   const handleOpenDocs = () => {
     if (desktopApi) {
-      void openExternalUrl('https://github.com/St0ff3l/fileterm')
+      void openExternalUrl(FILETERM_PROJECT_URL)
     }
   }
 
@@ -320,7 +321,7 @@ export function HomeWorkspace({
       <aside className={`home-sidebar ${isSidebarCollapsed ? 'is-collapsed' : ''}`} hidden={isServerManagementMode}>
         {!usesWindowsHomeLayout ? (
           <div className="sidebar-brand">
-            <h2 className="brand-title">FileTerm</h2>
+            <h2 className="brand-title">{t.appTitle}</h2>
             <span className="brand-version">v{desktopApi?.appVersion ?? '—'}</span>
           </div>
         ) : null}
@@ -617,7 +618,7 @@ export function HomeWorkspace({
         {/* Custom Footer */}
         <footer className="home-footer">
           <div className="footer-copyright">
-            <span>© 2026 FileTerm Team. MIT Licensed.</span>
+            <span>InkPier · moshuiNW · MIT</span>
             {currentPage === 'connection-manager' && (
               <>
                 <span className="footer-meta-separator">|</span>

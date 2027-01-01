@@ -9,7 +9,7 @@ export function NotesResizer() {
       className="session-split-resizer n95-resizer"
       role="separator"
       aria-orientation="horizontal"
-      aria-label="调整 95 工作台高度"
+      aria-label="调整工具集工作台高度"
       title="拖动调整高度，双击恢复默认"
       tabIndex={0}
       onDoubleClick={() => resizeNotes(INITIAL_HEIGHT)}

@@ -282,7 +282,7 @@ export function WebLoginSettingsPanel({
             <div aria-hidden="true" className="web-login-card__mark">
               <img alt="" className="web-login-card__icon" src={appDefaultIcon} />
             </div>
-            <div className="web-login-card__brand">FileTerm</div>
+            <div className="web-login-card__brand">{t.appTitle}</div>
             <h1 className="web-login-card__title">{mode === 'setup' ? t.webLoginSetupTitle : t.webLoginTitle}</h1>
             <p className="web-login-card__subtitle">{mode === 'setup' ? t.webLoginSetupHint : t.webLoginSubtitle}</p>
           </header>

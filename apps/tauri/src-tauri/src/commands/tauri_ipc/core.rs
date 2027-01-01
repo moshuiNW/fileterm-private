@@ -426,8 +426,9 @@ pub async fn app_export_connections(app: AppHandle, format: String) -> Result<bo
 pub async fn app_export_tools95_config(
     app: AppHandle,
     config_json: String,
+    toolset_name: Option<String>,
 ) -> Result<Option<String>, AppError> {
-    shared::app_export_tools95_config(crate::runtime_app(&app), config_json).await
+    shared::app_export_tools95_config(crate::runtime_app(&app), config_json, toolset_name).await
 }
 
 #[tauri::command]

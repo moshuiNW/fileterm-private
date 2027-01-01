@@ -1,3 +1,4 @@
+import type { WorkspaceView } from '@fileterm/core'
 import { RemoteDesktopWorkspace } from './remote-desktop-workspace'
 import type {
   CommandExecutionOptions,
@@ -190,8 +191,8 @@ function WorkspaceStageContent({
   terminalActiveTab: WorkspaceTab | null
   terminalActiveSession: SessionSnapshot | null
   splitRootTab?: WorkspaceTab
-  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
-  onActiveViewChange(view: 'file' | 'command' | 'tunnel' | 'tools95'): void
+  activeView: WorkspaceView
+  onActiveViewChange(view: WorkspaceView, tabId?: string): void
   onSetProfileFilePaneMode(profileId: string, mode: FilePaneMode): Promise<void>
   commandPaneWidth: number
   onCommandPaneWidthChange(width: number): void
@@ -415,8 +416,8 @@ function WorkspaceStageContent({
         terminalTab={terminalActiveTab ?? activeTab}
         terminalSession={terminalActiveSession ?? activeSession}
         isActive={isWorkspaceActive}
-        commandsOpen={activeView === 'command'}
-        onToggleCommands={() => onActiveViewChange(activeView === 'command' ? 'file' : 'command')}
+        activeView={activeView}
+        onActiveViewChange={onActiveViewChange}
         onOpenCommandManager={onOpenCommandManager}
         commandProps={
           isWorkspaceFocusMode || !uiPreferences?.showLocalTerminalCommands
@@ -615,7 +616,7 @@ type KeepAliveWorkspaceStageProps = WorkspaceStageProps & {
   filePanelSnapTargets: Record<string, FilePanelSnapTarget | null>
   commandPaneWidths: Record<string, number>
   workspaceFocusModes: Record<string, boolean>
-  workspaceViews: Record<string, 'file' | 'command' | 'tunnel' | 'tools95'>
+  workspaceViews: Record<string, WorkspaceView>
 }
 
 /**
@@ -692,6 +693,7 @@ export function KeepAliveWorkspaceStage({
           terminalActiveTab={tabTerminal}
           terminalActiveSession={tabTerminalSession}
           splitRootTab={workspaceTab.paneRoot ? workspaceTab : undefined}
+          onActiveViewChange={(view) => stageProps.onActiveViewChange(view, workspaceTab.id)}
           activeView={isCurrentTab ? stageProps.activeView : (workspaceViews[workspaceTab.id] ?? 'file')}
           commandPaneWidth={tabCommandPaneWidth}
           filePanelHeight={tabFilePanelHeight}

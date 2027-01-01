@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>com.fileterm.desktop</id>
-  <name>FileTerm</name>
+  <name>InkPier</name>
   <summary>Remote terminal and file management workspace</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <developer_name>St0ff3l</developer_name>
+  <developer_name>moshuiNW</developer_name>
   <developer id="com.fileterm.desktop">
-    <name>St0ff3l</name>
+    <name>moshuiNW</name>
   </developer>
   <bundle type="package">file-term</bundle>
   <launchable type="desktop-id">FileTerm.desktop</launchable>
@@ -25,13 +25,13 @@
   </description>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/St0ff3l/fileterm/main/docs/assets/fileterm-dark-light-35deg.png</image>
-      <caption>FileTerm terminal and file management workspace</caption>
+      <image>https://raw.githubusercontent.com/moshuiNW/fileterm-private/main/docs/assets/fileterm-serial-ports.png</image>
+      <caption>InkPier serial port selection</caption>
     </screenshot>
   </screenshots>
-  <url type="homepage">https://github.com/St0ff3l/fileterm</url>
-  <url type="bugtracker">https://github.com/St0ff3l/fileterm/issues</url>
-  <url type="help">https://github.com/St0ff3l/fileterm#readme</url>
+  <url type="homepage">https://github.com/moshuiNW/fileterm-private</url>
+  <url type="bugtracker">https://github.com/moshuiNW/fileterm-private/issues</url>
+  <url type="help">https://github.com/moshuiNW/fileterm-private#readme</url>
   <branding>
     <color type="primary">#1687e8</color>
   </branding>
@@ -57,7 +57,7 @@
     <content_attribute id="money-gambling">none</content_attribute>
   </content_rating>
   <releases>
-    <release version="2.3.4" date="2026-12-11">
+    <release version="2.4.0" date="2027-01-01">
       <description>
         <p>Official release with multi-tab remote terminal and file management workspace.</p>
       </description>

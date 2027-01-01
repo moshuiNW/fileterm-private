@@ -21,6 +21,14 @@ export function AboutSettingsPanel() {
             <dd>{desktopApi?.appVersion ? `v${desktopApi.appVersion}` : '—'}</dd>
           </div>
           <div>
+            <dt>{t.aboutMaintainer}</dt>
+            <dd>moshuiNW</dd>
+          </div>
+          <div>
+            <dt>{t.aboutUpstream}</dt>
+            <dd>St0ff3l / FileTerm 2.3.4</dd>
+          </div>
+          <div>
             <dt>{desktopApi?.runtimeName ?? 'Tauri'}</dt>
             <dd>{desktopApi?.runtimeVersion ? `v${desktopApi.runtimeVersion}` : '—'}</dd>
           </div>

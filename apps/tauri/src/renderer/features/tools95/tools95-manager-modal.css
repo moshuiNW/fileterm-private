@@ -1,4 +1,10 @@
-.n95-manager-modal {
+.modal-backdrop.n95-manager-backdrop {
+  padding: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.modal-card.n95-manager-modal {
   width: min(1100px, calc(100vw - 44px));
   height: min(820px, calc(100dvh - 44px));
   min-height: 0;
@@ -9,25 +15,44 @@
   overflow: hidden;
   color: var(--text-primary);
   background: var(--surface-panel);
+  font-size: var(--ui-font-size-13px, 13px);
 }
 
 .n95-manager-header {
+  display: flex;
+  align-items: center;
+  min-height: var(--dialog-header-height);
+  padding: 5px 16px;
   flex: none;
   gap: 10px;
-  background: var(--surface-toolbar);
+  background: var(--dialog-header-bg);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .n95-manager-header .connection-manager-title {
-  flex: none;
-  color: var(--text-primary);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(30%, 360px);
+  color: var(--dialog-header-text);
 }
-
-.n95-manager-search {
+.n95-manager-header .connection-manager-title span,
+.n95-manager-project-name :is(strong, span) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.n95-manager-header .connection-manager-title svg {
+  flex-shrink: 0;
+}
+.n95-manager-header .n95-manager-header-actions {
+  margin-left: auto;
+}
+.n95-manager-modal .n95-manager-search {
   flex: 1 1 220px;
   max-width: 380px;
-  min-width: 100px;
-  margin: 0 auto;
+  min-width: 120px;
+  margin: 0;
   border-color: var(--border-subtle);
   border-radius: 5px;
   background: var(--surface-input);
@@ -170,6 +195,9 @@
   text-align: left;
   font: inherit;
   cursor: pointer;
+  justify-content: stretch;
+  justify-items: start;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .n95-manager-project-name span {
@@ -360,8 +388,12 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 760px) {
-  .n95-manager-modal {
+@media (max-width: 870px) {
+  .modal-backdrop.n95-manager-backdrop {
+    padding: 10px;
+  }
+
+  .modal-card.n95-manager-modal {
     width: calc(100vw - 20px);
     height: calc(100dvh - 20px);
     max-height: calc(100dvh - 20px);
@@ -370,9 +402,10 @@
   .n95-manager-header {
     flex-wrap: wrap;
     padding: 8px 12px;
+    gap: 8px;
   }
 
-  .n95-manager-search {
+  .n95-manager-modal .n95-manager-search {
     order: 3;
     flex-basis: 100%;
     max-width: none;
@@ -388,7 +421,31 @@
   }
 }
 
+@media (max-width: 600px) {
+  .n95-manager-modal .connection-manager-title {
+    max-width: calc(100% - 50px);
+    margin-right: auto;
+  }
+  .n95-manager-header .n95-manager-header-actions {
+    order: 2;
+    margin-left: 0;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .n95-manager-header-actions :is(.n95-manager-button, .n95-manager-primary) {
+    padding: 0 5px;
+    flex: 1;
+    gap: 4px;
+  }
+}
+
 @media (max-width: 520px) {
+  .n95-manager-project-row {
+    flex-wrap: wrap;
+  }
+  .n95-manager-project-name {
+    flex-basis: 100%;
+  }
   .n95-manager-row-actions {
     flex-wrap: wrap;
     justify-content: flex-end;

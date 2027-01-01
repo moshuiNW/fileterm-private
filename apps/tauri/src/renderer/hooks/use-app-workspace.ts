@@ -1,3 +1,4 @@
+import type { WorkspaceView } from '@fileterm/core'
 import { DIAGNOSTIC_SCOPES, writeDiagnosticLog } from '../lib/diagnostic-log'
 import {
   useCallback,
@@ -75,8 +76,8 @@ export type AppWorkspaceOptions = {
   setCommandPaneWidths: Dispatch<SetStateAction<Record<string, number>>>
   workspaceFocusModes: Record<string, boolean>
   setWorkspaceFocusModes: Dispatch<SetStateAction<Record<string, boolean>>>
-  workspaceViews: Record<string, 'file' | 'command' | 'tunnel' | 'tools95'>
-  setWorkspaceViews: Dispatch<SetStateAction<Record<string, 'file' | 'command' | 'tunnel' | 'tools95'>>>
+  workspaceViews: Record<string, WorkspaceView>
+  setWorkspaceViews: Dispatch<SetStateAction<Record<string, WorkspaceView>>>
   resourceMonitoringMetrics: ResourceMonitoringMetric[]
   resourceMonitoringMetricOrder: ResourceMonitoringMetric[]
   isAiCopilotOpen: boolean

@@ -1,11 +1,15 @@
-import { useId, useState, type ComponentProps, type CSSProperties } from 'react'
+import type { WorkspaceView } from '@fileterm/core'
+import { useId, type ComponentProps, type CSSProperties } from 'react'
 import type { SessionSnapshot, WorkspaceTab } from '@fileterm/core'
 import { TerminalView } from '../../components/terminal-view'
 import { t } from '../../i18n'
 import { CommandCenter } from '../commands/command-center'
 import type { SessionSendTarget } from '../common/session-send-targets'
 import { Tools95Panel } from '../tools95/tools95-panel'
-import { toggleNotesMode, useNotesLayout } from '../tools95/notes-layout'
+import { ToolsetTabs } from '../toolsets/toolset-tabs'
+import { useBottomView } from '../toolsets/toolset-store'
+import { isToolset } from '../toolsets/toolset-model'
+import { useNotesLayout } from '../tools95/notes-layout'
 import { NotesResizer } from '../tools95/notes-resizer'
 import { LocalTerminalFrame } from './local-terminal-frame'
 import { SplitPaneLayout } from './split-pane-layout'
@@ -18,8 +22,8 @@ export function LocalTerminalWorkspace({
   terminalTab,
   terminalSession,
   isActive = true,
-  commandsOpen,
-  onToggleCommands,
+  activeView: requestedView,
+  onActiveViewChange,
   onOpenCommandManager,
   commandProps,
   tools95SendTargets,
@@ -38,8 +42,8 @@ export function LocalTerminalWorkspace({
   terminalTab: WorkspaceTab
   terminalSession: SessionSnapshot
   isActive?: boolean
-  commandsOpen: boolean
-  onToggleCommands(): void
+  activeView: WorkspaceView
+  onActiveViewChange(view: WorkspaceView): void
   onOpenCommandManager(): void
   commandProps?: Omit<
     ComponentProps<typeof CommandCenter>,
@@ -58,53 +62,37 @@ export function LocalTerminalWorkspace({
 }) {
   const isSplit = Boolean(splitRootTab?.paneRoot)
   const commandsId = useId()
-  const [localBottomTab, setLocalBottomTab] = useState<'command' | 'tools95'>('command')
+  const view = useBottomView(activeTab.id, commandProps ? 'local' : null, false, requestedView, onActiveViewChange)
+  const commandsOpen = view === 'command'
   const { compact, panelHeight } = useNotesLayout()
-  const notes = Boolean(commandProps && commandsOpen && localBottomTab === 'tools95')
+  const notes = !!commandProps && isToolset(view)
   const targetLabel = t.localTerminalCommandTarget.replace('{target}', () => terminalTab.title)
 
   const commandPanel = commandProps ? (
     <div className="file-manager local-terminal-commands">
       <div className={notes ? 'n95-host' : 'file-tabs'}>
-        <div className="file-tabs-left">
-          <button
-            aria-controls={commandsId}
-            aria-expanded={commandsOpen && localBottomTab === 'command'}
-            className={commandsOpen && localBottomTab === 'command' ? 'active' : ''}
-            type="button"
-            onClick={() => {
-              if (commandsOpen && localBottomTab !== 'command') {
-                setLocalBottomTab('command')
-                return
-              }
-              setLocalBottomTab('command')
-              onToggleCommands()
-            }}
-          >
-            {t.command}
-          </button>
-          <button
-            aria-pressed={notes}
-            title="95 步骤笔记 · 双击切换三栏与单行"
-            className={notes ? 'active' : ''}
-            type="button"
-            onDoubleClick={toggleNotesMode}
-            onClick={() => {
-              setLocalBottomTab('tools95')
-              if (!commandsOpen) onToggleCommands()
-            }}
-          >
-            95
-          </button>
-        </div>
+        {isActive && (
+          <ToolsetTabs
+            scope="local"
+            active={view}
+            tunnels={false}
+            commandsId={commandsId}
+            onChange={(next) => onActiveViewChange(next === 'command' && commandsOpen ? 'file' : next)}
+          />
+        )}
         {notes ? (
           isActive && (
             <Tools95Panel
-              activeTab={terminalTab}
-              connected={terminalSession.connected}
-              isBusy={commandProps.isBusy}
-              sendTargets={tools95SendTargets}
-              onSendTerminalCommand={commandProps.onSendTerminalCommand}
+              key={view}
+              view={view}
+              sessionId={activeTab.id}
+              context={{
+                activeTab: terminalTab,
+                connected: terminalSession.connected,
+                isBusy: commandProps.isBusy,
+                sendTargets: tools95SendTargets,
+                onSendTerminalCommand: commandProps.onSendTerminalCommand
+              }}
             />
           )
         ) : commandsOpen ? (
@@ -142,7 +130,7 @@ export function LocalTerminalWorkspace({
 
   return (
     <section
-      className={`local-terminal-workspace ${isSplit ? 'is-terminal-split' : ''} ${commandProps && commandsOpen ? 'has-commands' : ''}`}
+      className={`local-terminal-workspace ${isSplit ? 'is-terminal-split' : ''} ${commandProps && (commandsOpen || notes) ? 'has-commands' : ''}`}
       aria-label={t.localTerminal}
       style={notes ? ({ '--local-terminal-command-height': panelHeight } as CSSProperties) : undefined}
     >

@@ -12,7 +12,7 @@ fn validate_app_path(app: &Path) -> Result<(), String> {
             .components()
             .any(|part| part.as_os_str() == "AppTranslocation")
     {
-        return Err("请先将 FileTerm 拖入 Applications 文件夹，再运行应用内更新。".to_string());
+        return Err("请先将 InkPier 拖入 Applications 文件夹，再运行应用内更新。".to_string());
     }
     Ok(())
 }
@@ -121,7 +121,7 @@ pub(super) async fn install(app: &AppHandle) -> Result<(), AppError> {
     }
     // Match normal quit so resumable transfers are checkpointed before restarting.
     if let Err(error) = crate::services::transfers::shutdown(app).await {
-        super::set_status(app, super::status_error(app, "in-app", &super::update_channel(app), format!("新版已安装，但保存传输断点失败，请保存工作后手动退出并重新打开 FileTerm: {error}"))).await;
+        super::set_status(app, super::status_error(app, "in-app", &super::update_channel(app), format!("新版已安装，但保存传输断点失败，请保存工作后手动退出并重新打开 InkPier: {error}"))).await;
         return Ok(());
     }
     crate::commands::shutdown_session_workers(app).await;

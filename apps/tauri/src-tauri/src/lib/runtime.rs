@@ -227,7 +227,7 @@ pub fn run() {
             let _tray = TrayIconBuilder::with_id("main")
                 .icon(tray_icon)
                 .icon_as_template(tray_icon_should_be_template(std::env::consts::OS))
-                .tooltip("FileTerm")
+                .tooltip("InkPier")
                 .menu(&tray_menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| {
@@ -319,10 +319,9 @@ pub fn run() {
             // 启动后仅在用户允许时触发更新检查。延迟 1s 让前端先完成
             // onUpdateStatus 订阅；updates::check 内部已有 single-flight
             // 互斥，用户在此期间手动点击"检查更新"会复用同一次结果。
-            // 无法读取旧偏好时维持既有行为，默认检查更新。
+            // 仅在当前仓库已明确开启自动检查时联网，读取偏好失败时保持手动。
             let auto_check_updates = crate::commands::app_get_ui_preferences(runtime_app.clone())
-                .map(|preferences| preferences.auto_check_updates)
-                .unwrap_or(true);
+                .is_ok_and(|preferences| preferences.auto_check_updates);
             if auto_check_updates {
                 let startup_handle = runtime_app.clone();
                 crate::runtime::spawn(async move {
@@ -787,7 +786,7 @@ pub fn run() {
             crate::commands::tauri_ipc::app_select_local_directory
         ])
         .build(tauri::generate_context!())
-        .expect("error while building FileTerm Tauri application")
+        .expect("error while building InkPier Tauri application")
         .run(|_app_handle, _event| {
             // Restore the saved icon after native windows are available.
             #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]

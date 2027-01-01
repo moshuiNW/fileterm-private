@@ -1,3 +1,4 @@
+import type { WorkspaceView } from '@fileterm/core'
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import type { LocalFileItem, SessionSnapshot } from '@fileterm/core'
 import { areStringArraysEqual } from './file-manager-utils'
@@ -17,8 +18,7 @@ export type FileManagerStateSyncOptions = {
   activeSession: Pick<SessionSnapshot, 'remoteFiles' | 'remotePath'>
   canUseRemoteFiles: boolean
   activeTabId: string | null
-  activeView: 'file' | 'command' | 'tunnel' | 'tools95'
-  canManageTunnels: boolean
+  activeView: WorkspaceView
   isViewLoading: boolean
   setIsViewLoading: Dispatch<SetStateAction<boolean>>
   setLocalPathInput: Dispatch<SetStateAction<string>>
@@ -28,7 +28,6 @@ export type FileManagerStateSyncOptions = {
   setRemoteAnchorPath: Dispatch<SetStateAction<string | null>>
   setContextMenu: Dispatch<SetStateAction<FileContextMenuState | null>>
   setRemoteSort: Dispatch<SetStateAction<RemoteFileSortState>>
-  onActiveViewChange(view: 'file' | 'command' | 'tunnel' | 'tools95'): void
 }
 
 export function useFileManagerStateSync({
@@ -42,7 +41,6 @@ export function useFileManagerStateSync({
   canUseRemoteFiles,
   activeTabId,
   activeView,
-  canManageTunnels,
   isViewLoading,
   setIsViewLoading,
   setLocalPathInput,
@@ -51,8 +49,7 @@ export function useFileManagerStateSync({
   setSelectedRemotePaths,
   setRemoteAnchorPath,
   setContextMenu,
-  setRemoteSort,
-  onActiveViewChange
+  setRemoteSort
 }: FileManagerStateSyncOptions) {
   const requestedInitialLocalDirectory = useRef(false)
   useEffect(() => {
@@ -102,12 +99,6 @@ export function useFileManagerStateSync({
   useEffect(() => {
     setRemoteSort({ field: 'name', direction: 'asc' })
   }, [activeTabId, setRemoteSort])
-
-  useEffect(() => {
-    if (!canManageTunnels && activeView === 'tunnel') {
-      onActiveViewChange('file')
-    }
-  }, [activeView, canManageTunnels, onActiveViewChange])
 
   useEffect(() => {
     if (!isViewLoading) return

@@ -1,4 +1,5 @@
-import type { ConnectionFormMode, CreateProfileInput, SerialPortInfo, SshConnectionDefaults } from '@fileterm/core'
+import { ConnectionSerialSection } from './connection-serial-section'
+import type { ConnectionFormMode, CreateProfileInput, SshConnectionDefaults } from '@fileterm/core'
 import { ConnectionIdentitySection, ConnectionNoteField } from './connection-identity-section'
 import { ConnectionProtocolSection } from './connection-protocol-section'
 import { ConnectionAdbSection } from './connection-adb-section'
@@ -17,17 +18,11 @@ export function ConnectionSshSection({
   hasSavedSuPassword,
   hasSavedSudoPassword,
   isMacOs,
-  isLoadingSerialPorts,
   isNetworkDevice,
   mode,
   editingType,
   protocolDrafts,
   onClearHostFingerprint,
-  refreshSerialPorts,
-  serialDevicePathPlaceholder,
-  serialPortLoadError,
-  serialPortOptions,
-  serialPorts,
   setForm,
   showsNetworkDeviceVendor,
   supportsBuiltInRs485,
@@ -42,17 +37,11 @@ export function ConnectionSshSection({
   hasSavedSuPassword: boolean
   hasSavedSudoPassword: boolean
   isMacOs: boolean
-  isLoadingSerialPorts: boolean
   isNetworkDevice: boolean
   mode: ConnectionFormMode
   editingType?: CreateProfileInput['type']
   protocolDrafts: Map<string, CreateProfileInput>
   onClearHostFingerprint?(): void
-  refreshSerialPorts(): Promise<void>
-  serialDevicePathPlaceholder: string
-  serialPortLoadError: string | null
-  serialPortOptions: Array<{ value: string; label: string }>
-  serialPorts: SerialPortInfo[]
   setForm: ConnectionFormSetter
   showsNetworkDeviceVendor: boolean
   supportsBuiltInRs485: boolean
@@ -77,22 +66,23 @@ export function ConnectionSshSection({
           <ConnectionAdbSection form={form} setForm={setForm} />
         ) : (
           <>
-            <ConnectionSshGeneralSection
-              connectionDefaults={connectionDefaults}
-              form={form}
-              isMacOs={isMacOs}
-              isLoadingSerialPorts={isLoadingSerialPorts}
-              isNetworkDevice={isNetworkDevice}
-              serialDevicePathPlaceholder={serialDevicePathPlaceholder}
-              serialPortLoadError={serialPortLoadError}
-              serialPortOptions={serialPortOptions}
-              serialPorts={serialPorts}
-              showsNetworkDeviceVendor={showsNetworkDeviceVendor}
-              supportsBuiltInRs485={supportsBuiltInRs485}
-              supportsExtendedParity={supportsExtendedParity}
-              refreshSerialPorts={refreshSerialPorts}
-              setForm={setForm}
-            />
+            {form.type === 'serial' ? (
+              <ConnectionSerialSection
+                form={form}
+                setForm={setForm}
+                isMacOs={isMacOs}
+                supportsBuiltInRs485={supportsBuiltInRs485}
+                supportsExtendedParity={supportsExtendedParity}
+              />
+            ) : (
+              <ConnectionSshGeneralSection
+                connectionDefaults={connectionDefaults}
+                form={form}
+                isNetworkDevice={isNetworkDevice}
+                showsNetworkDeviceVendor={showsNetworkDeviceVendor}
+                setForm={setForm}
+              />
+            )}
             {form.type === 'rdp' || form.type === 'vnc' ? (
               <ConnectionDesktopSection form={form} setForm={setForm} hasSavedPassword={Boolean(hasSavedPassword)} />
             ) : (

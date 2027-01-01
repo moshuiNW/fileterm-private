@@ -1,3 +1,4 @@
+import type { WorkspaceView } from '@fileterm/core'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   createCodexThemeConfig,
@@ -215,7 +216,7 @@ export function useAppShellState({
   const [filePanelRatioPersistenceReady, setFilePanelRatioPersistenceReady] = useState(false)
   const [commandPaneWidths, setCommandPaneWidths] = useState<Record<string, number>>({})
   const [workspaceFocusModes, setWorkspaceFocusModes] = useState<Record<string, boolean>>({})
-  const [workspaceViews, setWorkspaceViews] = useState<Record<string, 'file' | 'command' | 'tunnel' | 'tools95'>>({})
+  const [workspaceViews, setWorkspaceViews] = useState<Record<string, WorkspaceView>>({})
   const [isResizingSidebar, setIsResizingSidebar] = useState(false)
   const [isResizingAiCopilot, setIsResizingAiCopilot] = useState(false)
   const [isAiCopilotOpen, setIsAiCopilotOpen] = useState(false)

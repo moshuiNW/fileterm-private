@@ -1,15 +1,15 @@
-import { updateExecution, useExecution } from './execution-store'
+import { useNotebook } from './notes-store'
 import { exportTools95Configuration } from './tools95-export'
 import { useState } from 'react'
 
 export function ExecutionSettings({ onClose }: { onClose(): void }) {
-  const { config, error } = useExecution()
+  const { config, error, name, updateExecution } = useNotebook()
   const [message, report] = useState('')
   const [busy, setBusy] = useState(false)
   return (
     <div className="n95-settings">
       <div className="n95-execution-row">
-        <strong>95 执行设置</strong>
+        <strong>{name} 执行设置</strong>
         <button type="button" className="n95-btn" onClick={onClose}>
           完成
         </button>
@@ -46,7 +46,7 @@ export function ExecutionSettings({ onClose }: { onClose(): void }) {
             onClick={async () => {
               setBusy(true)
               try {
-                const result = await exportTools95Configuration(JSON.stringify(config, null, 2), 'config')
+                const result = await exportTools95Configuration(JSON.stringify(config, null, 2), 'config', name)
                 report(
                   result.kind === 'saved'
                     ? `已保存：${result.path}`
@@ -66,7 +66,7 @@ export function ExecutionSettings({ onClose }: { onClose(): void }) {
           <p className="n95-muted">包含项目、参数、脚本关联和自定义命令。本地笔记仍通过「导出笔记」单独备份。</p>
         </>
       ) : (
-        <p>请重新导入原 95 配置，以恢复命令、参数和脚本关联。已有笔记与核对状态会保留。</p>
+        <p>请重新导入原配置，以恢复命令、参数和脚本关联。已有笔记与核对状态会保留。</p>
       )}
       {(error || message) && <p role="status">{error || message}</p>}
     </div>

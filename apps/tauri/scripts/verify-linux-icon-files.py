@@ -38,7 +38,7 @@ def verify(root, icons_dir, appimage=False):
             entry.read_file(file)
         values = entry["Desktop Entry"]
         for key, expected in {
-            "Type": "Application", "Name": "FileTerm", "Icon": "fileterm",
+            "Type": "Application", "Name": "InkPier", "Icon": "fileterm",
             "Exec": f"{executable} %U", "TryExec": None if appimage else executable,
             "StartupWMClass": "fileterm",
         }.items():

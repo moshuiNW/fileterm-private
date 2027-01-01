@@ -1,0 +1,126 @@
+.connection-serial {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.connection-serial__grid {
+  --serial-label-width: max(72px, 6em);
+  align-items: center;
+}
+
+.connection-serial__grid > label:not(.ssh-checkbox),
+.serial-device,
+.serial-baud {
+  display: grid;
+  grid-template-columns: var(--serial-label-width) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+}
+
+.connection-serial__grid .serial-device__label,
+.connection-serial__grid .serial-baud > label {
+  display: block;
+}
+
+.serial-device__controls,
+.serial-baud__controls {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.serial-device__controls .ft-input-wrapper,
+.serial-baud__controls .ft-input-wrapper,
+.serial-device__controls .ft-input,
+.serial-baud__controls .ft-input {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.serial-device__controls .serial-device__refresh,
+.serial-baud__controls .serial-baud__presets:is(.dropdown-select-trigger, .ft-select-shell) {
+  width: var(--control-height-md);
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+.serial-baud__presets .dropdown-select-value,
+.serial-baud__presets .ft-select-shell__value {
+  display: none;
+}
+
+.serial-device__hint,
+.connection-serial__grid .ssh-field-hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.serial-device__hint {
+  grid-column: 2;
+}
+
+.serial-device__hint[data-error] {
+  color: var(--status-danger);
+}
+
+.serial-device-menu {
+  max-width: min(520px, 65vw);
+}
+
+.serial-device-menu.dropdown-select-menu button {
+  height: auto;
+  min-height: var(--control-height-sm);
+  padding-block: 5px;
+  flex-shrink: 0;
+}
+
+.serial-device-menu button > .serial-device-menu__option {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.serial-device-menu__option > strong {
+  min-width: min(6ch, 100%);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.serial-device-menu__option > span {
+  color: var(--text-secondary);
+  flex: 1 1 10em;
+}
+
+.connection-serial__grid > label.serial-delay {
+  grid-template-columns: minmax(0, 1fr) minmax(76px, 33%);
+}
+
+@container (max-width: 490px) {
+  .connection-serial__grid.ssh-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 405px) {
+  .serial-device {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .serial-device__hint {
+    grid-column: 1;
+  }
+}

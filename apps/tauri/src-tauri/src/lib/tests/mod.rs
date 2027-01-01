@@ -130,8 +130,8 @@ mod tests {
                 "显示主窗口",
                 "连接管理器",
                 "命令管理器",
-                "退出 FileTerm",
-                "强制退出 FileTerm",
+                "退出墨栈终端",
+                "强制退出墨栈终端",
             ]
         );
         assert_eq!(
@@ -140,8 +140,8 @@ mod tests {
                 "Show Main Window",
                 "Connection Manager",
                 "Command Manager",
-                "Quit FileTerm",
-                "Force Quit FileTerm",
+                "Quit InkPier",
+                "Force Quit InkPier",
             ]
         );
     }
@@ -208,22 +208,22 @@ mod tests {
     #[test]
     fn window_menu_kind_accepts_the_public_bridge_values_only() {
         assert_eq!(
-            WindowMenuKind::try_from("app").unwrap(),
+            "app".parse::<WindowMenuKind>().unwrap(),
             WindowMenuKind::App
         );
         assert_eq!(
-            WindowMenuKind::try_from("file").unwrap(),
+            "file".parse::<WindowMenuKind>().unwrap(),
             WindowMenuKind::File
         );
         assert_eq!(
-            WindowMenuKind::try_from("view").unwrap(),
+            "view".parse::<WindowMenuKind>().unwrap(),
             WindowMenuKind::View
         );
         assert_eq!(
-            WindowMenuKind::try_from("window").unwrap(),
+            "window".parse::<WindowMenuKind>().unwrap(),
             WindowMenuKind::Window
         );
-        assert!(WindowMenuKind::try_from("developer").is_err());
+        assert!("developer".parse::<WindowMenuKind>().is_err());
     }
 
     #[test]
