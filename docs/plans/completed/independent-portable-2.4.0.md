@@ -2,7 +2,7 @@
 
 ## 发布范围
 
-以 `moshuiNW/fileterm-private` 的 `main` 为基线，合入多工具集、串口说明、协议显示和本仓库更新源。采用墨栈终端（InkPier）名称，保留应用标识、原作者署名与 MIT 许可。README 对比 FileTerm 2.3.4 分支点与本仓库功能，区分上游基础、既有定制和本次更新。面向 Windows x64 发布本地编译的便携程序。
+以 `moshuiNW/fileterm-private` 的 `main` 为基线，合入多工具集、串口说明、协议显示和本仓库更新源。采用墨栈终端（InkPier）名称，保留应用标识、原作者署名与 MIT 许可。README 按使用场景介绍功能和操作步骤，在文末注明 FileTerm 2.3.4 来源、维护者和许可。面向 Windows x64 发布本地编译的便携程序。
 
 ## 实施与核对
 

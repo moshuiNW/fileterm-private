@@ -2,7 +2,7 @@
 
 [回到首页](./README.md) · [下载便携版](https://github.com/moshuiNW/fileterm-private/releases/latest) · [安装与升级](./docs/installation/zh-CN.md) · [English](./README_EN.md)
 
-墨栈终端由 moshuiNW 基于 [St0ff3l/fileterm](https://github.com/St0ff3l/fileterm) 2.3.4 独立维护。可以先看[与原版的区别](./README.md#和-fileterm-官方版有什么区别)。首次使用建议下载 Windows x64 的 ZIP，解压到可写目录，运行其中的 EXE。英文文件名中的 `portable` 表示便携版。
+下载 Windows x64 便携版 ZIP，解压到可写目录，运行其中的 EXE。点击「新建连接」选择协议。第一次使用工具集时，可以用压缩包里的 `工具集示例.json` 练习导入项目、记录笔记和勾选核对项。
 
 ## 新建第二个工具集
 
@@ -53,4 +53,4 @@
 
 如果遇到故障，请到[本仓库反馈](https://github.com/moshuiNW/fileterm-private/issues)，附上版本、系统、操作步骤和已脱敏的日志。请勿上传整个配置目录或带凭据的截图。
 
-本项目保留[原项目 MIT 许可](./LICENSE)和[第三方声明](./THIRD_PARTY_NOTICES.md)。
+墨栈终端源自 [St0ff3l 的 FileTerm](https://github.com/St0ff3l/fileterm) 2.3.4，由 [moshuiNW](https://github.com/moshuiNW) 独立维护。详见[许可与第三方声明](./README.md#项目来源与许可)。
