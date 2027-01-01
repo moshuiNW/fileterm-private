@@ -23,6 +23,7 @@
 
 ### 本版本包含的主要 PR 和问题修复
 
+- [PR #1](https://github.com/moshuiNW/fileterm-private/pull/1) 汇总多工具集、串口识别和独立发布渠道，包含 Linux 依赖更新。
 - 修复工具集标题遮挡操作按钮的问题。导入前可预览重复项目，切换工具集时会检查未保存的编辑。
 - 修正相同版本下不同日期标签重复提示更新的问题。[查看与上一版的差异](https://github.com/moshuiNW/fileterm-private/compare/private-2.3.4-2026-12-17-mcp-system-tools...v2.4.0)。
 
@@ -56,6 +57,7 @@ Before upgrading from this repository’s 2.3.4 builds, export important configu
 
 ### Main PRs and issues
 
+- [PR #1](https://github.com/moshuiNW/fileterm-private/pull/1) brings together toolsets, serial device descriptions, an independent release channel and Linux dependency updates.
 - Fixed toolset headers covering action buttons. Preview conflicting projects before importing and review unsaved edits before switching toolsets.
 - Fixed repeated update prompts for date-stamped tags sharing a version number. [Compare with the previous release](https://github.com/moshuiNW/fileterm-private/compare/private-2.3.4-2026-12-17-mcp-system-tools...v2.4.0).
 

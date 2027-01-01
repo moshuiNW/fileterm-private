@@ -227,7 +227,7 @@ pub fn app_show_window_menu(
     x: f64,
     y: f64,
 ) -> Result<(), AppError> {
-    let kind = crate::WindowMenuKind::try_from(menu_type.as_str())?;
+    let kind = menu_type.parse::<crate::WindowMenuKind>()?;
     crate::show_window_context_menu(&app, &window, kind, x, y)
 }
 
